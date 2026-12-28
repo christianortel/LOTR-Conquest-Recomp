@@ -71,7 +71,7 @@ Try these in this order:
 
 Some internet connections, mostly mobile ones, cannot host at all. No setting helps there. Another player has to host.
 
-If something else is wrong, choose Help, "Save a report", and send the file to the person who gave you Conquest Rust. You can read it first. Your names, internet addresses and invites are taken out.
+If something else is wrong, choose Help, "Save a report", and read it, and attach it to a fault report at https://github.com/christianortel/conquest-recomp/issues. Your names, internet addresses and invites are taken out.
 
 ## What is not there yet
 
@@ -80,6 +80,6 @@ If something else is wrong, choose Help, "Save a report", and send the file to t
 - **Several battles in a row without a break.** After each battle the host starts the next one in the launcher.
 - **Starting a campaign for two from the launcher.** You host it inside the game: see Help, "The campaign for two".
 - **Every copy of the game.** The launcher tells you if yours cannot be used yet, and why.
-- **A word about newer versions.** The launcher does not look for them. Whoever gave you Conquest Rust can tell you.
+- **A word about newer versions.** The launcher does not look for them. New versions appear at https://github.com/christianortel/conquest-recomp/releases.
 
 This is a fan project. It is not connected with the makers of the game or the films.

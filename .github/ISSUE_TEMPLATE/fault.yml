@@ -1,0 +1,41 @@
+name: Something does not work
+description: A crash, a wrong picture, or trouble playing together
+body:
+  - type: markdown
+    attributes:
+      value: "Everything here is public. **Do not post an invite, an internet address or a link to game files.**"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you see?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: It stands at the foot of the launcher.
+      placeholder: 0.3.2
+    validations:
+      required: true
+  - type: input
+    id: pc
+    attributes:
+      label: Your PC
+      placeholder: Windows 11, graphics card, screen size
+  - type: input
+    id: copy
+    attributes:
+      label: Your copy of the game
+      placeholder: Disc or other edition, language, and what the launcher says about it
+  - type: dropdown
+    id: together
+    attributes:
+      label: When?
+      options: [Alone, Hosting, Joining, In the launcher]
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: Launcher, Help, "Save a report". Read it before you attach it.

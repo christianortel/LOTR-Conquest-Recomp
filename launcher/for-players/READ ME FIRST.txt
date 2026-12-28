@@ -19,13 +19,13 @@ THE FIRST START
    version, close it and copy the new files over those in its folder. Your
    settings and your progress stay.
 2. Start "Conquest Launcher.exe". Windows may say that it protected your PC,
-   because it does not know the program. If you trust whoever gave it to you,
+   because the program is not signed. If you got it from the address below,
    choose "More info", then "Run anyway".
 3. The launcher looks for your game. If it does not find it, show it the
    folder. Then type the name that the others will see.
 If your virus scanner blocks or removes one of the programs, look at the
 message there. We cannot tell you how it decides. Do not turn it off. If you
-are not sure, do not use the program and ask whoever gave it to you.
+are not sure, do not use the program and ask at the address below.
 
 PLAY ALONE
 "Play alone" starts the game with its own menus, as in 2009. If it asks for a
@@ -83,7 +83,10 @@ IF IT DOES NOT WORK
   host can also choose 25 in Settings, Display, "Frame rate of matches you
   host".
 - Anything else: Help in the launcher. "Save a report" there writes a file for
-  whoever gave you this version. It stays on your PC until you send it.
+  a fault report at the address below. It stays on your PC until you send it.
+
+New versions, the source and fault reports:
+https://github.com/christianortel/conquest-recomp
 
 This is an early version, and you may find faults. Two players have finished a
 campaign mission over the internet with an earlier version, 0.2.1. Send

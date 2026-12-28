@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>The Lord of the Rings: Conquest (2009, PC) as a native Rust program, with online play and co-op again.</b><br>
-  <sub>Working title. A fan project, not made, supported or approved by Electronic Arts or the owners of The Lord of the Rings.</sub>
+  <sub>A free fan project, not made, supported or approved by Electronic Arts or the owners of The Lord of the Rings.</sub>
 </p>
 
 <p align="center">
@@ -19,7 +19,8 @@
 <p align="center">
   <a href="#features">Features</a> ·
   <a href="#pictures">Pictures</a> ·
-  <a href="#getting-started">Getting started</a> ·
+  <a href="#play">Play</a> ·
+  <a href="#build-it-yourself">Build it yourself</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#what-is-tested">What is tested</a>
 </p>
@@ -45,11 +46,26 @@ Every difference from the original is listed in [Playing](docs/PLAYING.md#what-t
 
 <sub>The names and the invite in these pictures are made up. The game's artwork belongs to its owners.</sub>
 
-## Getting started
+## Play
 
 > [!IMPORTANT]
-> There is no ready-made download. You need your own copy of the game and build the program from it.
-> Only one edition has been tried so far, and an untouched disc copy probably does not work yet.
+> You need your own copy of The Lord of the Rings: Conquest for Windows, installed. It is not included, and we cannot help you find one.
+> **Not every copy works yet.** Only one edition has been tried, and an untouched disc copy probably does not work. The launcher looks at yours and tells you.
+
+1. Download the ZIP from [Releases](https://github.com/christianortel/conquest-recomp/releases) and unpack all of it into a new folder, not into Program Files.
+2. Start `Conquest Launcher.exe`. It looks for your game; if it does not find it, show it the folder.
+3. Choose "Play alone", "Host a game" or "Join a game". Everybody who plays together needs the same version.
+
+**Windows says it protected your PC?** The programs are not signed, so Windows does not know them. Compare the
+download with the SHA-256 in the release notes, or build it yourself. Do not switch your virus scanner off.
+
+**Your internet address:** players connect directly to each other, so those you play with can find out yours.
+Send invites only to people you know. When you host, the launcher asks
+your router to open a port while you play. No server of ours is involved, and there is no public list of games yet.
+
+**Something went wrong?** In the launcher choose Help, "Save a report", read it, and [open an issue](https://github.com/christianortel/conquest-recomp/issues/new/choose).
+
+## Build it yourself
 
 1. Read [how to build](docs/BUILD.md): what your PC needs, and which game files fit.
 2. In Git Bash, with your game folder beside this one:
@@ -59,7 +75,7 @@ Every difference from the original is listed in [Playing](docs/PLAYING.md#what-t
    ```
 3. Put both programs into one folder and start `Conquest Launcher.exe`.
 
-Everybody who plays together needs the same version. Controls and settings are in [Playing](docs/PLAYING.md).
+Controls and settings are in [Playing](docs/PLAYING.md).
 
 ## How it works
 
@@ -92,5 +108,7 @@ What is new: [version history](launcher/CHANGES.md).
 ## About
 
 - AI wrote much of the code and the texts.
-- No licence has been chosen yet.
+- Our own code is free under the [MIT licence](LICENSE). It does not cover the game, or the game's code that is
+  translated into the finished program. The libraries used are named in `Launcher licences.txt` in the download.
+- Nobody earns money with this project.
 - The Lord of the Rings: Conquest and its names, artwork and trademarks belong to their owners.
