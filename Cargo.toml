@@ -1,0 +1,22 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+exclude = ["generated", "launcher", "compare"]
+
+[workspace.package]
+# The same number is in launcher/Cargo.toml.
+version = "0.3.2"
+edition = "2024"
+publish = false
+
+[profile.dev]
+opt-level = 1
+
+# The meeting server: cargo build --profile server -p conquest-meet
+[profile.server]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

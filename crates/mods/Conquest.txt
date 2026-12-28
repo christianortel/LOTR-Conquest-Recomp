@@ -1,0 +1,308 @@
+# What the port changes in Conquest.exe before translating it. Read by the
+# recompiler; see `Changes` in crates/recompiler/src/main.rs.
+#
+#   patch <address> <bytes in the file> -> <bytes to translate instead>
+#   wrap <address>      the original becomes o_<address>; src/lib.rs has f_<address>
+
+# --- memory ---
+wrap 00610720                       # large stack frames: reads each page on the way down, so that the stack grows
+wrap 18002100                       # the same in binkw32.dll, which is translated together with the game
+
+# --- frame rate ---
+patch 008bde87 74 0A -> EB 0A       # the camera's own turning takes its speed from `frame()`
+patch 006a4c63 72 DD -> 90 90       # no 8 ms wait before each frame (125 fps at most)
+
+wrap 00730926                       # the HUD's black fade also clears above 66 frames per second
+patch 00813b1f 7D 1F -> 7F 1F       # a cut scene's fade-in is not cut short above 60 frames per second
+patch 007d639a 74 07 -> EB 07       # the player's turning and speed are not rounded in every frame, as for bots
+patch 00417b70 F3 0F 10 0D 70 05 A0 00 -> F3 0F 10 0D 78 05 A0 00   # sprint meter in 1000000 steps instead of 4095
+patch 00417b7d C7 40 14 0C 00 00 00 -> C7 40 14 14 00 00 00   # ... and sent with 20 bits instead of 12 in a LAN game, or the guest gets a meter near zero; host and guest need the same version
+patch 008610a9 56 66 0F 5A D8 E8 A6 CE BA FF -> 66 0F 5A D8 F3 0F 11 5E 28 90   # time without ground is not rounded
+
+wrap 0087f324                       # turning of heads takes as long at any frame rate; see src/pace.rs
+wrap 008f84f3                       # tilt of bodies on slopes: the same
+wrap 00859aba                       # one physics step per frame instead of two above 125 frames per second
+patch 0085e61e 72 08 -> EB 08       # push upwards from collisions: 6 m/s2 at any frame rate, not 0.1 m/s per frame
+
+# --- leftover of the copy protection ---
+patch 0046acf7 CE C3 46 00 -> 68 A6 46 00   # reading mouseWheelEnabled of a text field in a film: the case's own code at 0046a668, not a stub that reads outside the image
+
+# --- more than 150 soldiers alive ---
+# The list of all soldiers that the computer's AI knows has room for 150, and 007a9e10 adds without looking: the
+# address of number 153 went over whatever lay behind the list, and the program ended soon after or at the end of
+# the level. Room for 4096 now; there are never more than 1024 things. The two short lists made with it alike.
+patch 007aa358 68 58 02 00 00 -> 68 00 40 00 00   # all soldiers: 16384 bytes instead of 600 ...
+patch 007aa363 C7 46 08 96 00 00 00 -> C7 46 08 00 10 00 00   # ... = 4096 instead of 150
+patch 007aa394 68 C8 00 00 00 -> 68 00 40 00 00   # a second list, of other things (added at 007a9e90, no look either): 16384 bytes instead of 200 ...
+patch 007aa3a0 C7 46 44 32 00 00 00 -> C7 46 44 00 10 00 00   # ... = 4096 instead of 50
+patch 007aa424 68 90 01 00 00 -> 68 00 40 00 00   # requests that are served in the next step (added at 007a9f92, no look either): room for 2048 instead of 50
+# The same in what puts the soldiers of one side into squads (one such thing per side, made at 008d5967): 008d558b and
+# 008d577d take a place for every computer soldier without a squad, out of 100 for one kind and 40 for a second, and
+# never look whether one is left. With none left they read address 0. Nothing decides by the number of places.
+patch 00447165 31 C0 8D 7D FC AA FF 75 FC 89 F1 FF 75 08 -> 6A 00 89 F1 68 00 04 00 00 90 90 90 90 90   # both lists, and no other uses this: room for 1024, as many as there are things
+patch 008d59ea 6A 32 -> 6A 7F       # soldiers that leave one squad for another or for none (008d5052, 008d63dd): room for 127 instead of 50
+
+# --- mouse and keyboard ---
+wrap 00560d90                       # sound while another window is active, if wanted
+wrap 008563ce                       # start of the sound system: goes on without sound if it fails
+wrap 007da360                       # game input: takes a fresh sample every frame
+wrap 00679485                       # sets up the mouse: no button is down
+patch 0067924f 75 32 -> EB 32       # movement is not counted twice when no new data came
+patch 006791c4 75 A4 -> 78 A4       # a full buffer is not a lost mouse
+patch 0067916c 74 40 -> EB 40       # get the mouse back wherever the pointer is
+patch 0067931f 72 07 -> EB 07       # menu pointer speed follows the height, not the width
+patch 00679467 42 -> 4C             # pointer left of or above the window stays there ...
+patch 00679478 43 -> 4D             # ... instead of jumping to the other side
+patch 0080ab41 64 -> 60             # vertical look uses the sensitivity from the options, with mouse and controller
+# --- multiplayer; see src/online.rs ---
+wrap 0088b5dc                       # the menus begin: straight on to a game to host or to join
+wrap 0071fa0e                       # the logo films: none
+wrap 0072bc30                       # the legal page before that: no longer than needed
+wrap 008fb2e5                       # starts that game, once the player has a profile
+wrap 008fb09f                       # that start fails: say so and end, instead of waiting for ever
+wrap 008fc29e                       # events while playing: why the game ends
+wrap 008fc1d8                       # the end of a game: back to the launcher, not to the menus
+wrap 007f4fe8                       # a player's name: the one from the launcher
+wrap 00722e3c                       # "Choose Your Side": the side chosen in the launcher
+wrap 0041b664                       # most soldiers of the first side: the number from the launcher
+wrap 0041b63b                       # ... of the second side
+
+# --- steps per second of a match; see src/rate.rs ---
+wrap 0089e566                       # sets the rate: up to 144, not 30
+wrap 0089e49c                       # length of a step: for a rate from a packet
+wrap 0090640f                       # number min..max into a packet: the rate in five bits as before
+wrap 0089e534                       # the clocks of a frame: the host watches who keeps up
+wrap 007d77a2                       # commands of a guest that wait: by time, not two
+wrap 00680bd1                       # how far behind a guest shows the others
+wrap 00401f0f                       # end of a frame: waits exactly
+wrap 007a2925                       # what the soldiers decide: 25 times per second in a match, as in the original
+wrap 0077f6fa                       # how a soldier carries that out (turning, speed, buttons): the same
+wrap 006817f3                       # what a guest shows of the others: each thing as late as its own states need it, and evenly
+wrap 007d46a0                       # ... the way he faces: evenly from one to the next
+patch 0070e5b1 F3 0F 10 25 34 89 CD 00 -> F3 0F 10 25 F0 5F E9 00   # ... with a step of its own length (rate.rs, TURN): slower after a turn
+patch 0070e70c F3 0F 10 05 34 89 CD 00 -> F3 0F 10 05 F0 5F E9 00   # ... the turn itself
+wrap 0089b835                       # the cameras: by the step of the match, as the mouse
+wrap 0040765f                       # rounds 0..1 in a match: not above 30 per second, how far animations are
+wrap 004074ef                       # a number of an animation: how fast they change, as at 25
+wrap 004081c9                       # rounds 0..n: the same for the clock of an animation state
+wrap 0087c148                       # an animation state from a packet: a guest keeps his exact clock
+wrap 00860634                       # a jump in a match gets as high as at 25 steps per second
+wrap 0040ddce                       # a character's movement in one step: as fast on the ground as with 25 steps
+wrap 0081a2f1                       # events of a blow: a guest's whirl hits as often as at 25
+patch 006809e1 66 0F 2F 0D C8 FC 9F 00 -> 66 0F 2F 0D 58 FD 9F 00   # packets to a guest: by the clock, also above 30 per second
+
+patch 008a069c 74 7E -> 90 90       # default keys from user/input.xml, if there is one (never the game's folder)
+
+wrap 00725534                       # "play as hero?" also takes A, D and the key of the class and map screen
+wrap 00731216                       # shows a question of the HUD: "play as hero?" with its keys
+
+# --- words in the menus; see src/words.rs ---
+wrap 0041e417                       # text by its hash: "Online Game" where the game says "Local Game"
+patch 008cd6a0 51 B9 -> EB 13       # the page after "Multiplayer" without "EA Nation", whose servers are gone
+patch 008cd6bb C7 47 10 02 -> C7 47 10 01   # ... so it has one button, not two
+
+# --- options ---
+patch 0071e112 E0 -> DC             # the profile's model and shadow quality were mixed up
+patch 0071e11a D8 -> E0
+
+# --- start and end ---
+wrap 0089fbbb                       # the window was closed: ends in any case, also if a level never finishes loading
+patch 0071fb6a 74 07 -> 90 90       # the first logo can be skipped like the others
+
+# --- wide screens: what the camera considers visible, also used for shadows ---
+patch 00902f69 A1 78 20 D0 00 -> A1 7C 20 D0 00
+patch 00902fa0 FF 50 14 D8 4C 24 2C -> D9 05 8C 00 A0 00 90
+patch 00903b04 F3 0F 10 88 FC 0A 00 00 -> F3 0F 10 0D 54 69 9B 00
+patch 00903b24 F3 0F 10 90 F8 0A 00 00 -> F3 0F 10 15 44 1C 9C 00
+wrap 00610440                       # cos: grass distance on wide screens
+wrap 00716c46                       # grass renderer
+
+# --- narrow screens (16:10): loading screen and filler movie are 5:3, and compare with 1.5 ---
+patch 0091751d D9 05 9C 1F 9C 00 -> D9 05 FC 94 99 00
+patch 00721dad D9 05 9C 1F 9C 00 -> D9 05 FC 94 99 00
+
+# --- wide screens: menus, HUD, loading screens and videos ---
+wrap 00746dea                       # viewport of a Flash movie
+wrap 00746e42                       # mouse position in a movie
+wrap 008ff874                       # viewport of a camera, asked for by the HUD
+wrap 00725c3b                       # call into a movie's script
+wrap 00746d28                       # draws a movie
+wrap 0074a1af                       # draws a video
+wrap 0074a439                       # opens a video
+wrap 0073e096                       # the menus draw themselves
+wrap 0069e741                       # end of a frame's drawing: black there instead of the grey haze of an emptied level
+wrap 00714cb9                       # split screen settings
+wrap 008cf0a4                       # draws the marks of the radar and the big map; see src/radar.rs
+wrap 0068bc76                       # locks a vertex buffer
+wrap 0068bc18                       # unlocks it
+
+# --- sharper shadows: 2048 instead of 1024 per tile; see SHADOW in src/lib.rs ---
+patch 006a35dc 66 C7 45 E8 00 04 -> 66 C7 45 E8 00 08
+patch 006a35e2 66 C7 45 EA 00 10 -> 66 C7 45 EA 00 20
+patch 0069f526 F3 0F 10 0D C0 FD 9F 00 -> F3 0F 10 0D 70 BF A2 00
+patch 0069f546 F3 0F 10 0D F0 FD 9F 00 -> F3 0F 10 0D 74 BF A2 00
+patch 0069f554 F3 0F 10 0D 54 01 A0 00 -> F3 0F 10 0D 78 BF A2 00
+patch 0069f877 81 44 24 0C 00 04 00 00 -> 81 44 24 0C 00 08 00 00
+patch 0069f87f 81 7C 24 0C 00 10 00 00 -> 81 7C 24 0C 00 20 00 00
+
+# --- limits of the original; see src/limits.rs ---
+patch 006a4fdf 3D 68 08 76 88 74 14 -> 83 F8 01 90 90 75 14   # waits for the graphics card only while it says "not yet", not after errors
+wrap 0069680c                       # start of a frame's lists: notes how full they were
+wrap 008fefaf                       # draws an object, faded between steps of detail
+wrap 0070f891                       # screen effects and pictures that take a place in the same table
+wrap 0070fdcc
+wrap 00713a79
+wrap 0074eb2b
+wrap 00920b18
+wrap 0068b2c9                       # creates a vertex shader, for the log
+wrap 0068b206                       # creates a pixel shader
+wrap 006a6bf6                       # pair of a vertex and a pixel shader: something harmless if one is missing
+wrap 006a6476                       # vertex shader by name: the same for the menus
+patch 0088469f B8 00 65 04 00 -> B8 00 00 10 00   # poses of all soldiers that play one plain movement in a frame, about 3000 bytes each: room for 348 instead of 95, which big battles exceeded
+patch 008845a7 68 00 40 01 00 -> 68 00 80 02 00   # what the other threads still have to compute for these and for all other poses: four lists of 1024 instead of 512
+wrap 0088259e                       # takes a place in both: none if they are full
+# What the poses of one frame are put together from: seven pools in one object, all twice as large as they were.
+patch 0088462f 68 FC 6E 05 00 -> 68 DC DD 0A 00   # the object that holds them all
+patch 004863e4 BB FF 03 00 00 -> BB FF 07 00 00   # made at the start: animations, mixtures, references
+patch 004863fe 83 A6 00 90 00 00 00 -> 83 A6 00 20 01 00 00
+patch 00486405 8D BE 04 90 00 00 -> 8D BE 04 20 01 00
+patch 00486425 83 A7 00 E0 03 00 00 -> 83 A7 00 C0 07 00 00
+patch 0048642c 8D BE 08 70 04 00 -> 8D BE 08 E0 08 00
+patch 00486444 83 A7 00 70 00 00 00 -> 83 A7 00 E0 00 00 00
+patch 0048644b 8D BE 0C E0 04 00 -> 8D BE 0C C0 09 00   # results and ragdolls
+patch 00486451 BB FF 00 00 00 -> BB FF 01 00 00
+patch 0048646d 83 A7 00 1C 00 00 00 -> 83 A7 00 38 00 00 00
+patch 00486474 8D BE 10 FC 04 00 -> 8D BE 10 F8 09 00
+patch 0048648c 83 A7 00 20 00 00 00 -> 83 A7 00 40 00 00 00
+patch 00486493 8D BE 14 1C 05 00 -> 8D BE 14 38 0A 00   # heads
+patch 0048649b C7 45 F8 95 00 00 00 -> C7 45 F8 2B 01 00 00
+patch 004864b1 83 A7 C0 12 00 00 00 -> 83 A7 80 25 00 00 00
+patch 004864b8 8D BE D8 2E 05 00 -> 8D BE 98 5D 0A 00   # limbs
+patch 004864c0 C7 45 F8 C7 01 00 00 -> C7 45 F8 8F 03 00 00
+patch 004864d6 83 A7 20 40 00 00 00 -> 83 A7 40 80 00 00 00
+patch 008f675d 89 90 00 90 00 00 -> 89 90 00 20 01 00   # emptied in every frame
+patch 008f6763 89 90 04 70 04 00 -> 89 90 04 E0 08 00
+patch 008f6769 89 90 0C FC 04 00 -> 89 90 0C F8 09 00
+patch 008f676f 89 90 08 E0 04 00 -> 89 90 08 C0 09 00
+patch 008f6775 89 90 10 1C 05 00 -> 89 90 10 38 0A 00
+patch 008f677b 89 90 D4 2E 05 00 -> 89 90 94 5D 0A 00
+patch 008f6781 89 90 F8 6E 05 00 -> 89 90 D8 DD 0A 00
+patch 00407750 8D 8A 00 90 00 00 -> 8D 8A 00 20 01 00   # an animation takes a place
+patch 00407759 81 FE 00 04 00 00 -> 81 FE 00 08 00 00
+patch 0045549f 81 C1 04 90 00 00 -> 81 C1 04 20 01 00   # a mixture
+patch 004554a6 8D 91 00 E0 03 00 -> 8D 91 00 C0 07 00
+patch 004554b1 81 FE 00 04 00 00 -> 81 FE 00 08 00 00
+patch 00413068 81 C1 08 70 04 00 -> 81 C1 08 E0 08 00   # a reference
+patch 0041306e 8D 91 00 70 00 00 -> 8D 91 00 E0 00 00
+patch 00413077 81 FE 00 04 00 00 -> 81 FE 00 08 00 00
+patch 0087e515 81 C2 0C E0 04 00 -> 81 C2 0C C0 09 00   # a result
+patch 0087e51c 8D B2 00 1C 00 00 -> 8D B2 00 38 00 00
+patch 0087e525 81 FF 00 01 00 00 -> 81 FF 00 02 00 00
+patch 00880dc4 81 C2 10 FC 04 00 -> 81 C2 10 F8 09 00   # a ragdoll
+patch 00880dcb 8D B2 00 20 00 00 -> 8D B2 00 40 00 00
+patch 00880dd4 81 FF 00 01 00 00 -> 81 FF 00 02 00 00
+patch 00407ab9 81 C1 14 1C 05 00 -> 81 C1 14 38 0A 00   # a head
+patch 00407abf 8D 91 C0 12 00 00 -> 8D 91 80 25 00 00
+patch 00407ac8 81 FE 96 00 00 00 -> 81 FE 2C 01 00 00
+patch 00401740 81 C1 D8 2E 05 00 -> 81 C1 98 5D 0A 00   # a limb
+patch 00401746 8D 91 20 40 00 00 -> 8D 91 40 80 00 00
+patch 0040174f 81 FE C8 01 00 00 -> 81 FE 90 03 00 00
+wrap 0040774d                       # the seven takers: the last place of a pool is for what is too much, address 0 is never given out
+wrap 0045549c
+wrap 00413065
+wrap 0087e50d
+wrap 00880dab
+wrap 00407ab6
+wrap 0040173d
+wrap 0088aa03                       # the movements of one creature: no new pose in this frame if something was full
+wrap 0067d790                       # makes the block that all of the game's own memory comes from: 256 MiB instead of 101
+wrap 0067d7d3                       # gives out more of it; says so when it is full
+
+# --- objects made while playing, and how they end; see src/release.rs ---
+patch 007e5e93 BB 00 30 00 00 -> BB 00 C0 00 00   # their table is made with the world: 4096 places instead of 1024
+patch 007e7c7f 68 00 30 00 00 -> 68 00 C0 00 00   # and emptied before each level
+wrap 007e4347                       # a new object takes a place: the original never looked at the end of the table
+wrap 004014df                       # one user less, and the end if that was the last: only of what still is an object
+wrap 008ff6e6                       # the end of a drawn thing, which gives back its model
+wrap 0088f765                       # the drawn things that end in this frame
+wrap 007a955c                       # the soldier behind a member of one of the AI's groups: none, if the member has no reference
+wrap 007a957c                       # how many members of a group are of one side: only those that are still there
+
+# --- messages in the log ---
+wrap 0054a860                       # luaL_loadbuffer: errors in scripts
+wrap 00546920                       # lua_pcall: the same
+wrap 0067a957                       # named file in the loaded levels: missing ones
+
+
+# --- hosting without the launcher; see src/hosting.rs ---
+wrap 0071c5f3                       # a server starts: friends can come in from now on
+wrap 0071c47b                       # the game's network ends, and so does the way in
+wrap 00727a45                       # the lobby opens: what to do with the invite
+
+# --- joining without the launcher; see src/joining.rs ---
+wrap 0072b256                       # the list of games opens
+wrap 0072a2c7                       # and closes
+wrap 00729cdb                       # it asks who is there
+wrap 0072a13c                       # "Refresh" stays of use while the list is empty
+wrap 0072ad37                       # and is noticed then, too
+wrap 0072a6fe                       # its rows are made anew: with the real delays
+wrap 0072a36c                       # a row is picked: first the connection, then the game
+wrap 00720b11                       # words for the box
+wrap 007224e3                       # its buttons
+
+# --- a broken line to another player ---
+wrap 007d773b                       # a guest whose line is broken stands still after 0.5 s, instead of walking on; see src/line.rs
+patch 0067f806 8D 0C 36 -> 8B CE 90   # a packet without an answer is asked for again every 0.5 s, not after 0.5, 1, 2, 4 and 8 s: play goes on as soon as the line is back ...
+patch 0067f836 83 3A 05 -> 83 3A 1F   # ... and the connection is given up after 31 tries instead of 5: after 15.5 s, as before
+patch 0067ea69 8B 1A D3 E3 83 CB 01 89 1A 8D 96 9C 01 00 00 -> 49 8B 1A D3 E3 41 8D 5C 1B 01 89 1A 83 EA 04   # 31 packets lost in a row are no longer reported as received: the processor shifts by 32 not at all, so by 31 and then by 1
+
+# --- network: what comes from other players is checked first; see src/guard.rs ---
+wrap 0067fe9a                       # a packet of a connection: only from the address that opened it
+wrap 00680236                       # a packet for a host: one connection for each address
+wrap 00905fde                       # one bit: 0, not what was there before, once a packet has ended
+wrap 00906195                       # number of up to 32 bits: 0, not what was there before, once a packet has ended
+wrap 00906232                       # number of 16 bits: the same
+wrap 009063b1                       # signed number: the same
+wrap 00408347                       # fraction: the same
+wrap 00906428                       # number 0..max: the original takes everything that fits into max's bits
+wrap 009063e4                       # number min..max: the same
+wrap 00466910                       # bits from a packet: a negative length passed the check
+wrap 0048722f                       # bytes from a packet: the same
+wrap 0090654d                       # text: empty, not what was there before, if it cannot be read
+wrap 0071a4cb                       # player by number: numbers beyond the 16 places of the table
+wrap 0071a6a5                       # a player from a packet: only at a guest, only local places 0 to 3
+wrap 008c6fda                       # an object of the world from a packet: unknown kind, or object without a body
+wrap 008a3bba                       # class of an object by its name: while the guard above only asks, nothing is built
+wrap 00802dd2                       # a projectile starts, 192 at most: at a guest the host decides that; see src/guard.rs
+wrap 00956134                       # the two stores for the bodies of projectiles, 192 places each: bigger, as a guest may have more now
+wrap 0086a214                       # a projectile comes to rest: the list of those that do so in one step holds 192
+wrap 006807e7                       # kind of thing to create: no more than there are
+wrap 004934f1                       # things to create, change, remove: only the host may send them
+wrap 0087e484                       # one animation of a body: 0x200 places
+wrap 00681388                       # state of a thing to remember, 0 to 7
+wrap 006813c2                       # difference to a remembered state: only to one that there is
+wrap 00849551                       # team of a creature: an index into tables, 0 to 32
+wrap 0068047a                       # part of a chat message: 0xC0 bytes in all
+wrap 0071b233                       # lightning: 22 targets
+wrap 0071b0a0                       # name of the level to load: no path
+wrap 004915e0                       # message by number: only those that the other side sends
+wrap 0071ad05                       # guest asks for a player: one for each guest, and the one of their game before is gone
+wrap 0071b124                       # load a level, from the host: not while another one loads
+wrap 004210f6                       # text by number: between two levels there is no table
+wrap 008c8280                       # text for the local players, from the host: only if they have a HUD
+wrap 008c7cac                       # ... the same, other place
+wrap 00681730                       # a new thing: nothing is remembered of the one before it
+wrap 0071ac79                       # buttons to press, from the host: a guest has places for 8
+wrap 008c79d6                       # guest asks to spawn: only for its own player
+wrap 008c7979                       # ... accepts to be the hero
+wrap 008c811e                       # ... changes the HUD's state
+wrap 008c803a                       # ... watches the next player
+wrap 008c794b                       # ... changes sides
+wrap 008c79b3                       # ... takes back the wish to spawn
+wrap 008c7ac4                       # where to spawn: an unknown player ended the game
+wrap 008c813b                       # side chosen: the same
+patch 00719d80 8B 44 24 14 85 C0 59 0F 86 E9 00 00 00 89 44 24 10 -> 59 8B 44 24 10 48 83 F8 04 0F 83 E7 00 00 00 90 90   # 1 to 4 local players in a packet: there is room for 4
+wrap 00840848                       # event for a creature: one about an older body does not take a player's new one away
+wrap 007f61f1                       # ... the body that a player moves
+wrap 007f4fc1                       # ... his own body while he rides
+wrap 0071be1e                       # the host tells a guest the level: also one whose game shows no lobby

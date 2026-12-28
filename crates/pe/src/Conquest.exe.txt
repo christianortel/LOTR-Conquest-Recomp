@@ -1,0 +1,171 @@
+# Written by the recompiler: what the port needs from Conquest.exe. See needs.rs.
+file Conquest.exe
+base 400000
+size aaaa00
+entry 472534
+time 497a4155
+length 65a284
+code 168aba80fbd53716
+section code 401000 56f000 60000020 .text
+section data 970000 bc000 40000040 .rdata
+section data a2c000 46a000 c0000040 .data
+section free e96000 8000 40000040 .rsrc
+section code e9e000 ca00 e00000e0 .1911
+free 970000 4b8
+free 993010 1c
+free a051e0 48
+free a289b8 189d
+free a2a260 1d04
+pages 970000 9a5b52ca4d916659 39f846b5f6b32ca2 639784285ce95727 36fdfbfe0e01c03f 990ff04d56010e68 baaf59647ce8b191 0cfd69241ab032fb 7d255ba305d26c1b
+pages 978000 382ee021b4a8ccfe 38e6779461e7fa25 639318ed292bc6e8 13cb9da4c986086a 4c635a6a6721aa27 b4ad5b973fd83b1c e5bbfe8fcc5e0845 91e3e6b70337996c
+pages 980000 7b86d36217ac3c6b a30dd0ab7f55384a 6afd10d529363449 1e5ba924e73da43d 29d9713042a6f0ac fb200cfcf4d361d0 8234105079261b4e 7155cc7b150a4cdd
+pages 988000 6ac4783413915480 1977b6ab53a3cbb7 7e9603fa13257fdf d7b81e1e4094fb30 e519f27f73ba25f1 772d8a8d245351d0 f79b69a1cc43f547 403b1d8be2f31299
+pages 990000 a70d79ec2b0a41a3 1fb9923a84a242ee 5a99219862c04ea1 7ae0de07c4570def 5fb5f13236998035 aa49692b3a029e81 bfa28fecfabdb193 8e52fca427f7e14f
+pages 998000 7ffd24841031a41d aaa8683bdd3cac82 990a3ae9333cd5ec d055edc9f6d2e258 927fc72e87b717c0 d773a764ee4ca5e1 3ee65e98aef14887 1238c84837af92a4
+pages 9a0000 f6ade3829045d40f 85b2c5d269ed298c 991c355ac2525544 9f39edff132be1cf 7a1c080159aacfce 1bab27593d883caf 887d8cf103ba4c52 81fce6400c5e8ba8
+pages 9a8000 3c5c75b543a21e06 167cb4b5120309f8 ecbd761c4ca24568 da58e01bb8d42b7e 24a3666ab87364bf ae32d90bdf664e75 cefff569b02db157 fa9df0d0a8a89db8
+pages 9b0000 4b7c33d615206286 206bea8460fa0c41 9e8528e216ec85da 9c3e08ba182619e5 3ad4f9f18536fb11 815ae9916c0c9156 55a27a81f02d8a29 2b391b6c33148f09
+pages 9b8000 31a9694a265043f4 0e816bec5c49d5f5 6af0eda951c3626a 9333edfc49bce1e0 2502b3a860eda43b f0813c978947c20b 71c91878f9505448 66e1a2f458585d52
+pages 9c0000 11868c2ead4407d9 54872b493e7645a2 f736638a36ed599e 2d0c6707bd6a115a d005b9bad255bfb5 b1d155f52c442a42 7478af0381ab7c8c 7db6e683dba9edf4
+pages 9c8000 07b00e05a20e267b fdda6ff853d3e1c3 11b1987a018b9e68 4ef4114a4e88bf4f 1dd3317ffb69d0e0 297b9c0540cc3b83 edf12e95eb4d7ff2 e7bbe46976cebfaf
+pages 9d0000 7faa2145902ca21b dbb9d52e8d4705e2 918cea3b1628dbb5 878c1a2c8c09e447 78cd533c14e95f27 76c232b679ed7642 8d0b719b1d1d9e13 8bf7a2e48260a5ce
+pages 9d8000 50accd179cca88ed 592b5489510421b1 ebd55587978bf4c2 9c4fafde851b67c8 29643cd9c22d5a2f 0d8f295c62c80aa9 f6568e4571046f6b 0e04d4bb5ab036fe
+pages 9e0000 2532af25663b7844 07ba3dda329452c0 0580d7898d1e733e 040ee595eaaa4d9c 421412f636bde98b e672221e1653be77 298cb20358eec783 f456658425261f3f
+pages 9e8000 7b72bb127d63b632 1e9bee6b759a4016 b1fa11d38e0d18be 589f03ad6f24703d fee2184ca356eea7 0d066dfcc005f647 0a91f4d53b39f925 23dd198ef27d55a1
+pages 9f0000 eb8a4eabbf310457 4ae637448b4d12ef e1237beddca1bf77 047824a72e656b4e 1f0feb732ef4008c 49a48b3eb4fa2b41 33dca072c47ad3e1 5c2e0b35341f00d3
+pages 9f8000 3b0c18a16da0268a 71ee04cdf9cb12f6 7fb86d4de229ae32 661185fe59bb83a3 9d638579c8591119 69094ecd3b934fad f8d5e4e107d5dde9 b5ada193380a231c
+pages a00000 efb74b6d5a46c8f5 4f106fc18734c2df e037045303f9a75f c3322b625ecd1ad6 aa4649c7ee4ffb28 9b55dfc917a255e0 cd088d2f5d382c9d 525b78edd4f885cc
+pages a08000 6f0b5996702454fb 844ebeb3762aa64e 6e10245d0cd364e3 9d5a44e8950df3b0 4044f25ea82ee8a3 2fc629a8df5dccc6 2e2ab39d9e39fd30 eafb4cd0571b5c90
+pages a10000 0adb119f055850ea ce3a77c3f0a34056 38b1bcf3c1eab17c bd8e5073e67d0ff3 c1b4e867f886917c ba7f10aab21880ea 5e2b248afcaee225 98a8bcf7d53bc7bf
+pages a18000 46904969a38e7e44 97a946b3e1f12b83 4ba04f7ac5af10b9 03fdcd49dbeba419 bb7c2de1ca18bcef bb560b36c7eac06e 132ef8a709cc37c0 ab888d1ec10cca95
+pages a20000 80769176e65a2ec0 bb350b1e3069046d 69714f46d8dca76c 21036debfe774f2d 3f98e28ac48b5976 d077250251872f68 790aaeb96700a429 ea428e881857ba31
+pages a28000 6351eec3435f1a97
+pages a2c000 7fe33a800e586841 62131ad5838249f1 a572819c5fc035ee ecb5ee2787feaa33 0fb562504a136fbd e8eef4cc281937e0 5421a0387b787f0b 5fa1b83571a88c96
+pages a34000 5f5a6fd2bd0bca5c 5a55ea98ec0c4ccd 40f4ebfcb1330a75 8e28ca58f78d78b4 19e53679ed79fdde df146c98a9a34be4 140d2bc7810cdb64 7e14cc8b91e21e55
+pages a3c000 fc70570de8f76fee f09ee68266ea13d6 445065a3aa974c88 9e05286b3f2213c7 69791826d3c89551 582cfebe3eb24506 2769f414e153adf3 2a59f71dd1042455
+pages a44000 e785ae22c744886d f57e88cd880321a3 6bd92d7857e4c113
+import d3dx9_38.dll 97048c D3DXLoadSurfaceFromMemory D3DXCreateTextureFromFileExA D3DXCompileShader
+import WINMM.dll 97037c timeGetTime
+import binkw32.dll 970434 _BinkOpenDirectSound@4 _BinkSetSoundSystem@8 _BinkRegisterFrameBuffers@8 _BinkGetFrameBuffersInfo@8 _BinkSetMemory@8 _BinkOpen@8 _BinkSetSoundTrack@8 _BinkNextFrame@4 _BinkWait@4 _BinkClose@4 _BinkPause@8 _BinkGoto@12 _BinkShouldSkip@4 _BinkSetVolume@12 _BinkDoFrame@4 _BinkGetRealtime@12
+import WS2_32.dll 970384 WSAGetOverlappedResult WSAWaitForMultipleEvents WSAResetEvent WSARecvFrom WSARecv WSASetEvent WSACloseEvent #115 #116 WSAIoctl #18 #151 #1 #15 WSACreateEvent #21 #2 #13 #57 #101 #9 #11 #52 #4 #19 #16 #111 #23 #3 #12
+import KERNEL32.dll 97006c SetHandleCount GetEnvironmentStringsW FreeEnvironmentStringsW GetEnvironmentStrings FreeEnvironmentStringsA LCMapStringW LCMapStringA HeapCreate HeapDestroy IsValidCodePage GetOEMCP GetACP GetModuleFileNameA HeapSize IsDebuggerPresent TerminateProcess TlsGetValue LoadResource CreateMutexA LockResource GetLastError SetLastError CloseHandle GetShortPathNameW Sleep FindResourceExA FindResourceA GetLocalTime GetModuleHandleA GetProcAddress GetUserDefaultLangID VirtualAlloc VirtualFree CreateThread WaitForSingleObject GetCurrentProcess SetUnhandledExceptionFilter GetFileAttributesA CreateFileA GetCurrentThreadId LoadLibraryA GetCurrentProcessId FreeLibrary FindFirstFileA FindNextFileA FindClose IsBadWritePtr lstrcpyA lstrlenW CreateDirectoryA DeleteFileA TlsAlloc TlsFree TlsSetValue LeaveCriticalSection EnterCriticalSection TryEnterCriticalSection InitializeCriticalSectionAndSpinCount DeleteCriticalSection CreateSemaphoreA ReleaseSemaphore GetExitCodeThread InterlockedExchangeAdd ResetEvent GetConsoleCP InterlockedCompareExchange SuspendThread SetEvent ResumeThread CreateEventA InterlockedExchange SetErrorMode GetSystemInfo QueryPerformanceCounter QueryPerformanceFrequency OutputDebugStringA GetTimeZoneInformation InitializeCriticalSection CreateEventW InterlockedIncrement InterlockedDecrement SetThreadAffinityMask SetThreadPriority TerminateThread WaitForMultipleObjects WideCharToMultiByte MultiByteToWideChar GetDateFormatA GetTimeFormatA GetCPInfo UnhandledExceptionFilter GetModuleFileNameW GetStdHandle GetFileType WriteConsoleW GetSystemTimeAsFileTime GetDriveTypeA FileTimeToLocalFileTime FileTimeToSystemTime ExitThread RtlUnwind ExitProcess HeapReAlloc GetStartupInfoA GetProcessHeap GetCommandLineA MoveFileA HeapFree HeapAlloc GetDiskFreeSpaceExA GetVersionExA SetFileValidData SetFilePointer GetOverlappedResult WriteFile GetConsoleMode FlushFileBuffers CompareStringA CompareStringW GetFullPathNameA GetCurrentDirectoryA VirtualQuery LoadLibraryW GetStringTypeA GetTickCount GetStringTypeW GetLocaleInfoA RaiseException SetStdHandle WriteConsoleA GetConsoleOutputCP SetEndOfFile SetEnvironmentVariableA GlobalMemoryStatus ReadFile GetFileSizeEx GetCurrentDirectoryW GetProcessAffinityMask GetThreadPriority GetCurrentThread DuplicateHandle SetThreadContext GetThreadContext ReleaseMutex
+import USER32.dll 9702cc CharUpperW ToUnicodeEx MapVirtualKeyExA GetKeyboardState ScreenToClient SetCursorPos ClientToScreen GetCursorPos SetWindowLongA GetWindowRect MonitorFromWindow SetWindowPos GetSystemMetrics SetCursor GetForegroundWindow EnumDisplayMonitors ShowWindow UpdateWindow GetClientRect LoadCursorA GetSystemMenu RemoveMenu PostMessageA PeekMessageA TranslateMessage DispatchMessageA SetFocus MessageBoxW DrawTextW DrawTextA GetDC ReleaseDC FillRect CreateWindowExW AdjustWindowRect SetRect RegisterClassExW GetMonitorInfoA LoadIconA DefWindowProcW SendMessageA GetKeyState GetKeyboardLayout
+import GDI32.dll 970020 CreateDIBSection CreateCompatibleDC TextOutA SetBkMode SetMapMode LineTo GdiFlush StretchBlt CreateFontIndirectA GetObjectA SelectObject DeleteDC CreateSolidBrush DeleteObject SetBkColor SetTextColor GetStockObject MoveToEx
+import ADVAPI32.dll 970000 RegQueryValueExA GetUserNameA RegSetValueExA RegCloseKey RegOpenKeyExA
+import SHELL32.dll 9702c4 SHGetFolderPathW
+import WSOCK32.dll 970400 #8 #6 #5 #112 #20 #12 #17 #22 #14
+import d3d9.dll 970478 D3DPERF_EndEvent D3DPERF_SetMarker Direct3DCreate9 D3DPERF_BeginEvent
+import DINPUT8.dll 970018 DirectInput8Create
+import XINPUT1_3.dll 970428 #2 #3
+import NETAPI32.dll 9702b0 Netbios
+import ole32.dll 97049c CoUninitialize CoInitializeEx CoSetProxyBlanket CoCreateGuid CoCreateInstance CoInitialize
+import OLEAUT32.dll 9702b8 #2 #6
+export 401cde 1 ??1GAcquireInterface@@UAE@XZ
+export 401cde 2 ??1GDefaultAcquireInterface@@UAE@XZ
+export 401cec 3 ??_FGEvent@@QAEXXZ
+export 401ce5 4 ??_FGMutex@@QAEXXZ
+export 401cf3 5 ??_FGSemaphore@@QAEXXZ
+export 401cfa 6 ??_FGThread@@QAEXXZ
+export 561220 7 ?Break@DynamicSequence@SoundEngine@AK@@YA?AW4AKRESULT@@K@Z
+export 55f0b0 8 ?BypassEnvironment@SoundEngine@AK@@YA?AW4AKRESULT@@K_N@Z
+export 55f9b0 9 ?CancelBankCallbackCookie@SoundEngine@AK@@YAXPAX@Z
+export 55f230 10 ?CancelEventCallback@SoundEngine@AK@@YAXK@Z
+export 55f210 11 ?CancelEventCallbackCookie@SoundEngine@AK@@YAXPAX@Z
+export 55a640 12 ?CheckPoolId@MemoryMgr@AK@@YA?AW4AKRESULT@@J@Z
+export 560020 13 ?ClearBanks@SoundEngine@AK@@YA?AW4AKRESULT@@XZ
+export 55fa60 14 ?ClearPreparedEvents@SoundEngine@AK@@YA?AW4AKRESULT@@XZ
+export 561280 15 ?Close@DynamicSequence@SoundEngine@AK@@YA?AW4AKRESULT@@K@Z
+export 55a370 16 ?CreatePool@MemoryMgr@AK@@YAJPAXKKKK_N@Z
+export 596220 17 ?CreateVorbisBankPlugin@@YAPAVIAkSoftwareCodec@@PAX@Z
+export 597260 18 ?CreateVorbisFilePlugin@@YAPAVIAkSoftwareCodec@@PAX@Z
+export 55a550 19 ?DestroyPool@MemoryMgr@AK@@YA?AW4AKRESULT@@J@Z
+export 55a8d0 20 ?Falign@MemoryMgr@AK@@YA?AW4AKRESULT@@JPAX@Z
+export 55a810 21 ?Free@MemoryMgr@AK@@YA?AW4AKRESULT@@JPAX@Z
+export 55a8e0 22 ?GetBlock@MemoryMgr@AK@@YAPAXJ@Z
+export 58a8c0 23 ?GetDefaultInitSettings@MusicEngine@AK@@YAXAAUAkMusicSettings@@@Z
+export 55ecb0 24 ?GetDefaultInitSettings@SoundEngine@AK@@YAXAAUAkInitSettings@@@Z
+export 55ece0 25 ?GetDefaultPlatformInitSettings@SoundEngine@AK@@YAXAAUAkPlatformInitSettings@@@Z
+export 560190 26 ?GetIDFromString@SoundEngine@AK@@YAKPB_W@Z
+export 55a630 27 ?GetMaxPools@MemoryMgr@AK@@YAJXZ
+export 55a620 28 ?GetNumPools@MemoryMgr@AK@@YAJXZ
+export 55a600 29 ?GetPoolAttributes@MemoryMgr@AK@@YA?AW4AkMemPoolAttributes@@J@Z
+export 5f0f80 30 ?GetPoolName@MemoryMgr@AK@@YAPA_WJ@Z
+export 55a870 31 ?GetPoolStats@MemoryMgr@AK@@YA?AW4AKRESULT@@JAAUPoolStats@12@@Z
+export 55f250 32 ?GetSourcePlayPosition@SoundEngine@AK@@YA?AW4AKRESULT@@KPAJ@Z
+export 55ecf0 33 ?GetSpeakerConfiguration@SoundEngine@AK@@YAKXZ
+export 5f0f80 34 ?GetTimeStamp@Monitor@AK@@YAJXZ
+export 58b3f0 35 ?Init@MusicEngine@AK@@YA?AW4AKRESULT@@PAUAkMusicSettings@@@Z
+export 560d90 36 ?Init@SoundEngine@AK@@YA?AW4AKRESULT@@PAUAkInitSettings@@PAUAkPlatformInitSettings@@@Z
+export 55a5f0 37 ?IsInitialized@MemoryMgr@AK@@YA_NXZ
+export 55eca0 38 ?IsInitialized@SoundEngine@AK@@YA_NXZ
+export 55f700 39 ?LoadBank@SoundEngine@AK@@YA?AW4AKRESULT@@KJ@Z
+export 55f7f0 40 ?LoadBank@SoundEngine@AK@@YA?AW4AKRESULT@@KP6AXKW43@JPAX@Z1J@Z
+export 55f760 41 ?LoadBank@SoundEngine@AK@@YA?AW4AKRESULT@@PAXKAAK@Z
+export 55f850 42 ?LoadBank@SoundEngine@AK@@YA?AW4AKRESULT@@PAXKP6AXKW43@J0@Z0AAK@Z
+export 5603d0 43 ?LoadBank@SoundEngine@AK@@YA?AW4AKRESULT@@PB_WJAAK@Z
+export 560440 44 ?LoadBank@SoundEngine@AK@@YA?AW4AKRESULT@@PB_WP6AXKW43@JPAX@Z2JAAK@Z
+export 5612e0 45 ?LockPlaylist@DynamicSequence@SoundEngine@AK@@YAPAVPlaylist@123@K@Z
+export 55a7a0 46 ?Malign@MemoryMgr@AK@@YAPAXJIK@Z
+export 55a700 47 ?Malloc@MemoryMgr@AK@@YAPAXJI@Z
+export 55f270 48 ?Open@DynamicSequence@SoundEngine@AK@@YAKKKP6AXW4AkCallbackType@@PAUAkCallbackInfo@@@ZPAXW4DynamicSequenceType@123@@Z
+export 561100 49 ?Pause@DynamicSequence@SoundEngine@AK@@YA?AW4AKRESULT@@K@Z
+export 5610a0 50 ?Play@DynamicSequence@SoundEngine@AK@@YA?AW4AKRESULT@@K@Z
+export 55fd10 51 ?PostCode@Monitor@AK@@YA?AW4AKRESULT@@W4ErrorCode@12@W4ErrorLevel@12@@Z
+export 561360 52 ?PostEvent@SoundEngine@AK@@YAKKKKP6AXW4AkCallbackType@@PAUAkCallbackInfo@@@ZPAX@Z
+export 560f90 53 ?PostEvent@SoundEngine@AK@@YAKPB_WKKP6AXW4AkCallbackType@@PAUAkCallbackInfo@@@ZPAX@Z
+export 55fd10 54 ?PostString@Monitor@AK@@YA?AW4AKRESULT@@PB_WW4ErrorLevel@12@@Z
+export 55ef30 55 ?PostTrigger@SoundEngine@AK@@YA?AW4AKRESULT@@KK@Z
+export 5602a0 56 ?PostTrigger@SoundEngine@AK@@YA?AW4AKRESULT@@PB_WK@Z
+export 55f9d0 57 ?PrepareEvent@SoundEngine@AK@@YA?AW4AKRESULT@@W4PreparationType@12@PAKK@Z
+export 55fa30 58 ?PrepareEvent@SoundEngine@AK@@YA?AW4AKRESULT@@W4PreparationType@12@PAKKP6AXKW43@JPAX@Z3@Z
+export 560540 59 ?PrepareEvent@SoundEngine@AK@@YA?AW4AKRESULT@@W4PreparationType@12@PAPB_WK@Z
+export 560640 60 ?PrepareEvent@SoundEngine@AK@@YA?AW4AKRESULT@@W4PreparationType@12@PAPB_WKP6AXKW43@JPAX@Z3@Z
+export 55fb20 61 ?PrepareGameSyncs@SoundEngine@AK@@YA?AW4AKRESULT@@W4PreparationType@12@W4AkGroupType@@KPAKK@Z
+export 55fae0 62 ?PrepareGameSyncs@SoundEngine@AK@@YA?AW4AKRESULT@@W4PreparationType@12@W4AkGroupType@@KPAKKP6AXKW43@JPAX@Z4@Z
+export 560870 63 ?PrepareGameSyncs@SoundEngine@AK@@YA?AW4AKRESULT@@W4PreparationType@12@W4AkGroupType@@PB_WPAPB_WK@Z
+export 560740 64 ?PrepareGameSyncs@SoundEngine@AK@@YA?AW4AKRESULT@@W4PreparationType@12@W4AkGroupType@@PB_WPAPB_WKP6AXKW43@JPAX@Z5@Z
+export 55ed20 65 ?RegisterCodec@SoundEngine@AK@@YA?AW4AKRESULT@@KKP6APAVIAkSoftwareCodec@@PAX@Z1@Z
+export 55f320 66 ?RegisterGameObj@SoundEngine@AK@@YA?AW4AKRESULT@@K@Z
+export 55f320 67 ?RegisterGameObj@SoundEngine@AK@@YA?AW4AKRESULT@@KPBD@Z
+export 55ed10 68 ?RegisterPlugin@SoundEngine@AK@@YA?AW4AKRESULT@@W4AkPluginType@@KKP6APAVIAkPlugin@2@PAVIAkPluginMemAlloc@2@@ZP6APAVIAkPluginParam@2@1@Z@Z
+export 55a930 69 ?ReleaseBlock@MemoryMgr@AK@@YA?AW4AKRESULT@@JPAX@Z
+export 55ed00 70 ?RenderAudio@SoundEngine@AK@@YA?AW4AKRESULT@@XZ
+export 560fc0 71 ?ResolveDialogueEvent@DynamicDialogue@SoundEngine@AK@@YAKKPAKK@Z
+export 561010 72 ?ResolveDialogueEvent@DynamicDialogue@SoundEngine@AK@@YAKPB_WPAPB_WK@Z
+export 561160 73 ?Resume@DynamicSequence@SoundEngine@AK@@YA?AW4AKRESULT@@K@Z
+export 55ed90 74 ?SetActiveListeners@SoundEngine@AK@@YA?AW4AKRESULT@@KK@Z
+export 55f3e0 75 ?SetBankLoadIOSettings@SoundEngine@AK@@YA?AW4AKRESULT@@MC@Z
+export 55f080 76 ?SetEnvironmentVolume@SoundEngine@AK@@YA?AW4AKRESULT@@KM@Z
+export 55f050 77 ?SetGameObjectDryLevelValue@SoundEngine@AK@@YA?AW4AKRESULT@@KM@Z
+export 55efb0 78 ?SetGameObjectEnvironmentsValues@SoundEngine@AK@@YA?AW4AKRESULT@@KPAUAkEnvironmentValue@@K@Z
+export 55ee70 79 ?SetListenerPipeline@SoundEngine@AK@@YA?AW4AKRESULT@@K_N0@Z
+export 55edc0 80 ?SetListenerPosition@SoundEngine@AK@@YA?AW4AKRESULT@@ABUAkListenerPosition@@K@Z
+export 55ee00 81 ?SetListenerSpatialization@SoundEngine@AK@@YA?AW4AKRESULT@@K_NPAUAkSpeakerVolumes@@@Z
+export 55fd10 82 ?SetLocalOutput@Monitor@AK@@YA?AW4AKRESULT@@KP6AXPB_WW4ErrorLevel@12@@Z@Z
+export 5895d0 83 ?SetMonitoring@MemoryMgr@AK@@YA?AW4AKRESULT@@J_N@Z
+export 55f0e0 84 ?SetObjectObstructionAndOcclusion@SoundEngine@AK@@YA?AW4AKRESULT@@KKMM@Z
+export 5895d0 85 ?SetPoolName@MemoryMgr@AK@@YA?AW4AKRESULT@@JPA_W@Z
+export 55ed30 86 ?SetPosition@SoundEngine@AK@@YA?AW4AKRESULT@@KABUAkSoundPosition@@K@Z
+export 55eeb0 87 ?SetRTPCValue@SoundEngine@AK@@YA?AW4AKRESULT@@KMK@Z
+export 5601f0 88 ?SetRTPCValue@SoundEngine@AK@@YA?AW4AKRESULT@@PB_WMK@Z
+export 55ffd0 89 ?SetState@SoundEngine@AK@@YA?AW4AKRESULT@@KK@Z
+export 5602f0 90 ?SetState@SoundEngine@AK@@YA?AW4AKRESULT@@PB_W0@Z
+export 55eef0 91 ?SetSwitch@SoundEngine@AK@@YA?AW4AKRESULT@@KKK@Z
+export 560240 92 ?SetSwitch@SoundEngine@AK@@YA?AW4AKRESULT@@PB_W0K@Z
+export 55fd10 93 ?StartOutputCapture@SoundEngine@AK@@YA?AW4AKRESULT@@PB_W@Z
+export 5611c0 94 ?Stop@DynamicSequence@SoundEngine@AK@@YA?AW4AKRESULT@@K@Z
+export 55fca0 95 ?StopAll@SoundEngine@AK@@YAXK@Z
+export 55fd10 96 ?StopOutputCapture@SoundEngine@AK@@YA?AW4AKRESULT@@XZ
+export 55fce0 97 ?StopPlayingID@SoundEngine@AK@@YAXK@Z
+export 401d04 98 ?Swap@GMatrix2D@@QAEXPAV1@@Z
+export 55a980 99 ?Term@MemoryMgr@AK@@YAXXZ
+export 58b2e0 100 ?Term@MusicEngine@AK@@YAXXZ
+export 55fd20 101 ?Term@SoundEngine@AK@@YAXXZ
+export 55f950 102 ?UnloadBank@SoundEngine@AK@@YA?AW4AKRESULT@@KP6AXKW43@JPAX@Z1@Z
+export 55f8a0 103 ?UnloadBank@SoundEngine@AK@@YA?AW4AKRESULT@@KPAJ@Z
+export 5604d0 104 ?UnloadBank@SoundEngine@AK@@YA?AW4AKRESULT@@PB_WP6AXKW43@JPAX@Z2@Z
+export 5604b0 105 ?UnloadBank@SoundEngine@AK@@YA?AW4AKRESULT@@PB_WPAJ@Z
+export 561320 106 ?UnlockPlaylist@DynamicSequence@SoundEngine@AK@@YA?AW4AKRESULT@@K@Z
+export 55f3b0 107 ?UnregisterAllGameObj@SoundEngine@AK@@YA?AW4AKRESULT@@XZ
+export 55f370 108 ?UnregisterGameObj@SoundEngine@AK@@YA?AW4AKRESULT@@K@Z
+export a47390 109 ?m_pStreamMgr@IAkStreamMgr@AK@@1PAV12@A

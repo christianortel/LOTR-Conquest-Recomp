@@ -1,0 +1,21 @@
+# friend.exe plays the other person in the tests: the launcher's own code without its window.
+[package]
+name = "friend"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# On its own: neither a part of the game's workspace nor of the launcher's.
+[workspace]
+
+[dependencies]
+launcher = { package = "conquest-launcher", path = "../../../launcher/app" }
+tunnel = { package = "conquest-tunnel", path = "../../../crates/tunnel" }
+egui = { version = "0.38", default-features = false, features = ["default_fonts"] }
+png = "0.18"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+
+[profile.release]
+opt-level = 1
+debug = false
+codegen-units = 16

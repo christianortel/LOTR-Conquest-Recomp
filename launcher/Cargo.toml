@@ -1,0 +1,21 @@
+# The launcher. A workspace of its own: 64-bit, with settings of its own for a
+# small program. The connection (tunnel), the meeting server (meet) and the check
+# of the game's files (pe) are in ../crates; the game uses the same ones.
+[workspace]
+resolver = "3"
+members = ["app"]
+
+[workspace.package]
+version = "0.3.2"
+edition = "2024"
+publish = false
+
+[profile.dev]
+opt-level = 1
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

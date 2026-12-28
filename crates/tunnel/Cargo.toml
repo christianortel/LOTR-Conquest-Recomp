@@ -1,0 +1,20 @@
+[package]
+name = "conquest-tunnel"
+description = "Carries the game's packets between the players' PCs"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+name = "tunnel"
+
+[dependencies]
+# The meeting server and how to talk to it.
+meet = { package = "conquest-meet", path = "../meet" }
+# The Noise protocol: every packet is encrypted, and only who has the invite gets in.
+snow = { version = "0.10", default-features = false, features = ["std", "use-chacha20poly1305", "use-blake2", "use-curve25519", "use-getrandom"] }
+socket2 = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_System_Threading"] }
+

@@ -1,0 +1,129 @@
+diff --git a/crates/mods/src/play.rs b/crates/mods/src/play.rs
+index 45e5f89..67259c4 100644
+--- a/crates/mods/src/play.rs
++++ b/crates/mods/src/play.rs
+@@ -26,16 +26,42 @@ pub fn hash(name: &str) -> u32 {
+ }
+ 
+ pub fn load() {
+-    let Ok(text) = std::env::var("CONQUEST_PLAY") else { return };
+-    let steps = text.split(',').filter_map(|line| {
++    if std::env::var_os("CONQUEST_REMOTE").is_some() { std::thread::spawn(remote); }
++    let steps = parse(&std::env::var("CONQUEST_PLAY").unwrap_or_default(), 0.0);
++    *SCRIPT.lock().unwrap() = Some(Script { start: Instant::now(), last: Instant::now(), steps });
++}
++/// TEST PROGRAM ONLY: takes orders from user/do.txt while the game runs. Their times count from now:
++/// keys as in CONQUEST_PLAY, "0 pic name" writes user/name.png, "0 mem cd7f20+24 .." logs game variables.
++fn remote() {
++    let path = conquest_runtime::user_file("do.txt");
++    loop {
++        std::thread::sleep(Duration::from_millis(50));
++        let Ok(text) = std::fs::read_to_string(&path) else { continue };
++        let _ = std::fs::remove_file(&path);
++        let mut keys = Vec::new();
++        for order in text.split([',', '\n']) {
++            match order.split_whitespace().collect::<Vec<_>>()[..] {
++                [at, "pic", name] => conquest_runtime::want_picture(at.parse().unwrap_or(0.0), name),
++                [_, "mem", ref places @ ..] => {
++                    let values: Vec<String> = places.iter().map(|p| format!("{p}={}", conquest_runtime::value_at(p).map_or("-".into(), |v| format!("{v:x}")))).collect();
++                    conquest_runtime::log(format!("mem {}", values.join(" ")));
++                }
++                _ => keys.push(order),
++            }
++        }
++        if let Some(s) = SCRIPT.lock().unwrap().as_mut() { let now = s.start.elapsed().as_secs_f32(); s.steps.extend(parse(&keys.join(","), now)); }
++    }
++}
++fn parse(text: &str, now: f32) -> Vec<Step> {
++    text.split(',').filter_map(|line| {
+         let mut w = line.split_whitespace();
+-        let from: f32 = w.next()?.parse().ok()?;
++        let from: f32 = w.next()?.parse::<f32>().ok()? + now;
+         let name = w.next()?.to_string();
+         let n: Vec<f32> = w.map_while(|v| v.parse().ok()).collect();
+         let at = |i: usize, other: f32| n.get(i).copied().unwrap_or(other);
+         if name == "close" {
+             // Only a thread of its own gets to it whatever the game is doing.
+-            std::thread::spawn(move || { std::thread::sleep(Duration::from_secs_f32(from)); conquest_runtime::screen::close_window() });
++            std::thread::spawn(move || { std::thread::sleep(Duration::from_secs_f32(from - now)); conquest_runtime::screen::close_window() });
+             return None;
+         }
+         if name == "size" {
+@@ -44,8 +70,7 @@ pub fn load() {
+         }
+         let (speed, time) = if name == "mouse" { ((at(0, 0.0), at(1, 0.0)), at(2, 1.0)) } else { ((0.0, 0.0), at(0, 0.1)) };
+         Some(Step { from, to: from + time, action: hash(&name), name, speed, seen: vec![], sums: [0.0; 5], frames: 0 })
+-    }).collect();
+-    *SCRIPT.lock().unwrap() = Some(Script { start: Instant::now(), last: Instant::now(), steps });
++    }).collect()
+ }
+ 
+ unsafe extern "Rust" {
+diff --git a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
+index f156dca..b5b6f5c 100644
+--- a/crates/runtime/src/lib.rs
++++ b/crates/runtime/src/lib.rs
+@@ -92,6 +92,10 @@ const INDEX: usize = 1 << 17;
+ static GAME: OnceLock<Game> = OnceLock::new();
+ static LOG: Mutex<Option<std::fs::File>> = Mutex::new(None);
+ 
++// TEST PROGRAM ONLY, for do.txt (mods/src/play.rs).
++pub fn user_file(name: &str) -> PathBuf { game().user.join(name) }
++pub use picture::{value as value_at, want as want_picture};
++
+ fn game() -> &'static Game {
+     GAME.get().expect("the game is loaded before any of its code runs")
+ }
+diff --git a/crates/runtime/src/picture.rs b/crates/runtime/src/picture.rs
+index d1eed04..a80daee 100644
+--- a/crates/runtime/src/picture.rs
++++ b/crates/runtime/src/picture.rs
+@@ -15,8 +15,21 @@ unsafe fn method(object: P, index: usize, args: &[u32]) -> u32 {
+     }
+ }
+ 
++/// TEST PROGRAM ONLY: pictures asked for while the game runs, when and under which name.
++static WANTED: std::sync::Mutex<Vec<(Instant, String)>> = std::sync::Mutex::new(Vec::new());
++pub fn want(after: f32, name: &str) { WANTED.lock().unwrap().push((Instant::now() + std::time::Duration::from_secs_f32(after), name.into())); }
++fn take_wanted(device: P) {
++    let mut wanted = WANTED.lock().unwrap();
++    while let Some(n) = wanted.iter().position(|w| w.0 <= Instant::now()) {
++        let (_, name) = wanted.remove(n);
++        let Ok((w, h, rgb)) = (unsafe { back_buffer(device) }) else { continue };
++        let _ = std::fs::write(game().user.join(format!("{name}.png")), png(w, h, &rgb));
++        log(format!("picture {name}"));
++    }
++}
+ /// Called before a frame is shown.
+ pub fn take(device: P) {
++    take_wanted(device);
+     static PLAN: OnceLock<(Instant, Vec<u32>, std::sync::atomic::AtomicUsize)> = OnceLock::new();
+     let (start, times, done) = PLAN.get_or_init(|| {
+         let times = std::env::var("CONQUEST_PICTURES").unwrap_or_default();
+@@ -93,6 +106,13 @@ fn png(w: u32, h: u32, rgb: &[u8]) -> Vec<u8> {
+     out
+ }
+ 
++/// The game variable at a place such as cd7ea0+150.
++pub fn value(path: &str) -> Option<u32> {
++    path.split('+').try_fold(0u32, |v, step| {
++        let at = v.wrapping_add(u32::from_str_radix(step, 16).ok()?);
++        crate::readable(at).filter(|end| end - at >= 4).map(|_| unsafe { conquest_cpu::r32(at) })
++    })
++}
+ /// `CONQUEST_PEEK=cd7fa4,cd7ea0+150` notes game variables whenever one changes,
+ /// up to 200 times.
+ /// `+` follows a pointer: the value at (value at 0xcd7ea0) + 0x150.
+@@ -102,12 +122,6 @@ pub fn peek() {
+     let Some(what) = WHAT.get_or_init(|| std::env::var("CONQUEST_PEEK").ok()) else { return };
+     let mut last = LAST.lock().unwrap();
+     if last.1 >= 200 { return; }
+-    let value = |path: &str| {
+-        path.split('+').try_fold(0u32, |v, step| {
+-            let at = v.wrapping_add(u32::from_str_radix(step, 16).ok()?);
+-            crate::readable(at).filter(|end| end - at >= 4).map(|_| unsafe { conquest_cpu::r32(at) })
+-        })
+-    };
+     let text: Vec<String> = what.split(',').map(|p| format!("{p}={}", value(p).map_or("-".into(), |v| format!("{v:x}")))).collect();
+     let text = text.join(" ");
+     if text == last.0 { return; }

@@ -1,0 +1,93 @@
+The Lord of the Rings: Conquest - Rust version
+Version 0.3.2, 28 December 2026
+
+This is a fan project. It brings the game of 2009 back to life on today's PCs,
+with matches and the campaign for two over the internet. It is free, and it is
+not connected with the makers of the game or the films.
+
+WHAT YOU NEED
+- Windows 10 or 11, 64-bit.
+- Your own copy of The Lord of the Rings: Conquest for Windows PCs, installed.
+  It is not included. Not every copy works yet: the launcher looks at yours
+  and tells you.
+- The same version for everybody who plays together. Give your friends this
+  same ZIP file, but never your folder "user": it holds your saved games.
+
+THE FIRST START
+1. Unpack the whole ZIP file. Keep its files together in a new folder, for
+   example in your documents (not in Program Files). If you have an older
+   version, close it and copy the new files over those in its folder. Your
+   settings and your progress stay.
+2. Start "Conquest Launcher.exe". Windows may say that it protected your PC,
+   because it does not know the program. If you trust whoever gave it to you,
+   choose "More info", then "Run anyway".
+3. The launcher looks for your game. If it does not find it, show it the
+   folder. Then type the name that the others will see.
+If your virus scanner blocks or removes one of the programs, look at the
+message there. We cannot tell you how it decides. Do not turn it off. If you
+are not sure, do not use the program and ask whoever gave it to you.
+
+PLAY ALONE
+"Play alone" starts the game with its own menus, as in 2009. If it asks for a
+profile, type a name.
+
+HOST A BATTLE
+Choose "Host a game", pick the battle and press "Create the game". Then press
+"Copy the invite" and send it to your friends. When they are there, press
+"Start playing".
+The first time, Windows asks about its firewall: choose "Allow", or nobody can
+join you. Leave the launcher open while you play.
+
+JOIN A FRIEND
+Copy the whole message with the invite. Choose "Join a game", "Paste", "Join".
+Your game starts by itself. Leave the launcher open while you play.
+
+THE CAMPAIGN FOR TWO
+The host starts it in the game itself:
+1. "Play alone", then Multiplayer, Online Game, Create Game, War of the Ring.
+   ("Rise of Sauron" opens when you have finished that one.)
+2. The game copies the invite by itself. Send it to your friend. F5 copies it
+   again. If Windows asks about its firewall, choose "Allow". The question may
+   be behind the game: press Alt+Tab.
+3. Your friend joins with their launcher, as above. When the game says that
+   they are here, choose Start Game.
+Good to know:
+- Let the first film run for about half a minute, so that your friend has time
+  to load. Only the host can skip every film and restart a mission.
+- You share your lives. The pause menu does not stop the game.
+- If your friend's game stops, they press "Back into the battle" in the
+  launcher.
+- The invite works for three hours after you last played. To cancel it, close
+  the game and delete the file "campaign.ini" in the folder "user".
+- The same player should host every time: the progress is kept there.
+You can host battles in the game, too: choose Instant Action instead.
+
+VERY WIDE SCREENS
+If you like black borders at the sides better than a very wide picture: in the
+launcher choose Settings, Display, "Black borders at the sides". It works with
+the resolution of your screen, and without "Exclusive full screen".
+
+IF IT DOES NOT WORK
+- "Different versions": somebody has an older one. Everybody needs the two
+  programs from this same ZIP file.
+- Nobody can join: the launcher says above the invite whether friends can get
+  through. Turn off any VPN. In Windows open "Allow an app through Windows
+  Firewall" and tick "Conquest Launcher" and "Conquest Rust". If it still does
+  not work, let somebody else host.
+- "Your game files are different": your two copies of the game are not the same.
+  Friends can choose "Play anyway" and see whether it works. If you see different
+  things or a game stops, both need the original files of the game.
+- "This invite is no longer valid": the host copies the invite again and sends
+  the new one.
+- It stutters or runs in slow motion: let the one with the faster PC host. The
+  host can also choose 25 in Settings, Display, "Frame rate of matches you
+  host".
+- Anything else: Help in the launcher. "Save a report" there writes a file for
+  whoever gave you this version. It stays on your PC until you send it.
+
+This is an early version, and you may find faults. Two players have finished a
+campaign mission over the internet with an earlier version, 0.2.1. Send
+invites only to people you know: those you play with can find out your internet
+address.
+The free software in both programs is named in "Launcher licences.txt": keep
+that file with them.

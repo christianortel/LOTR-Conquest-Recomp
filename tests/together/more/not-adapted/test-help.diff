@@ -1,0 +1,239 @@
+diff -ruN -x target a/crates/mods/Conquest.txt b/crates/mods/Conquest.txt
+--- a/crates/mods/Conquest.txt	2026-12-27 02:12:46.385844700 -0500
++++ b/crates/mods/Conquest.txt	2026-12-27 02:12:47.912036000 -0500
+@@ -152,3 +152,10 @@
+ wrap 008c813b                       # side chosen: the same
+ patch 00719d80 8B 44 24 14 85 C0 59 0F 86 E9 00 00 00 89 44 24 10 -> 59 8B 44 24 10 48 83 F8 04 0F 83 E7 00 00 00 90 90   # 1 to 4 local players in a packet: there is room for 4
+ wrap 0071be1e                       # the host tells a guest the level: also one whose game shows no lobby
++
++# --- TEST PROGRAM of the campaign team (coop/tools), not part of the port; see src/camp.rs ---
++wrap 009057e0
++wrap 0073de27
++wrap 008fb8ab
++wrap 0073e232
++wrap 0072e2e7
+diff -ruN -x target a/crates/mods/src/lib.rs b/crates/mods/src/lib.rs
+--- a/crates/mods/src/lib.rs	2026-12-27 02:12:46.443842400 -0500
++++ b/crates/mods/src/lib.rs	2026-12-27 02:12:48.241844000 -0500
+@@ -12,6 +12,8 @@
+ mod controls;
+ pub mod guard;
+ mod guard_check;
++mod duel;
++mod camp;
+ mod hosting;
+ mod limits;
+ mod messages;
+@@ -89,6 +91,7 @@
+         check::run();
+     }
+     play::load();
++    camp::load();
+     // Before the game opens its LAN mode. Nothing is open by this.
+     conquest_runtime::connect_inside();
+ }
+@@ -256,6 +259,7 @@
+     let players = r32(manager + 0x5554);
+     let player = if players == 0 { 0 } else { r32(players) };
+     if player != 0 { controls::own_buttons(player); }
++    duel::tick(player);
+     play::press(manager, player);
+     let sampled = r8(manager + 0x21e4) != 0 || r32(manager + 0x21d8) != r32(manager + 0x21dc);
+     o_007da360(c);
+@@ -283,6 +287,7 @@
+         }
+     }
+     play::observe(manager, player);
++    camp::step(c);
+     online::step(c);
+     hosting::step(c);
+ }
+diff -ruN -x target a/crates/mods/src/online.rs b/crates/mods/src/online.rs
+--- a/crates/mods/src/online.rs	2026-12-27 02:12:46.412600700 -0500
++++ b/crates/mods/src/online.rs	2026-12-27 02:12:48.266149600 -0500
+@@ -317,6 +317,7 @@
+ /// not answered for some seconds is told all the same.
+ #[unsafe(no_mangle)]
+ unsafe fn f_0071be1e(c: &mut Cpu) {
++    crate::camp::GUEST.store(c.eax, Relaxed); // TEST TOOL: for campaign.tsv
+     static ASKED: Mutex<Vec<(u32, Instant)>> = Mutex::new(Vec::new());
+     let guest = c.eax;
+     let mut asked = ASKED.lock().unwrap();
+diff -ruN -x target a/crates/mods/src/play.rs b/crates/mods/src/play.rs
+--- a/crates/mods/src/play.rs	2026-12-27 02:12:46.423163500 -0500
++++ b/crates/mods/src/play.rs	2026-12-27 02:12:48.292081600 -0500
+@@ -26,16 +26,42 @@
+ }
+ 
+ pub fn load() {
+-    let Ok(text) = std::env::var("CONQUEST_PLAY") else { return };
+-    let steps = text.split(',').filter_map(|line| {
++    if std::env::var_os("CONQUEST_REMOTE").is_some() { std::thread::spawn(remote); }
++    let text = std::env::var("CONQUEST_PLAY").unwrap_or_default();
++    let steps = parse(&text, 0.0);
++    *SCRIPT.lock().unwrap() = Some(Script { start: Instant::now(), last: Instant::now(), steps });
++}
++/// EXPERIMENT: takes further steps, pictures and questions from user/do.txt.
++fn remote() {
++    let path = conquest_runtime::user_file("do.txt");
++    loop {
++        std::thread::sleep(Duration::from_millis(50));
++        let Ok(text) = std::fs::read_to_string(&path) else { continue };
++        let _ = std::fs::remove_file(&path);
++        let mut rest = String::new();
++        for line in text.split([',', '\n']) {
++            let w: Vec<&str> = line.split_whitespace().collect();
++            match w[..] {
++                [at, "pic", name] => conquest_runtime::want_picture(at.parse().unwrap_or(0.0), name),
++                [_, "mem", ..] => conquest_runtime::log(format!("mem {}", w[2..].iter().map(|p| format!("{p}={}", conquest_runtime::value_at(p).map_or("-".into(), |v| format!("{v:x}")))).collect::<Vec<_>>().join(" "))),
++                [at, ..] if w.len() > 1 && crate::camp::command(at.parse().unwrap_or(0.0), &w[1..]) => {}
++                [_, ..] if crate::duel::command(&w[1..]) => {}
++                _ => { rest += line; rest += ","; }
++            }
++        }
++        if let Some(s) = SCRIPT.lock().unwrap().as_mut() { let now = s.start.elapsed().as_secs_f32(); s.steps.extend(parse(&rest, now)); }
++    }
++}
++fn parse(text: &str, now: f32) -> Vec<Step> {
++    text.split(',').filter_map(|line| {
+         let mut w = line.split_whitespace();
+-        let from: f32 = w.next()?.parse().ok()?;
++        let from: f32 = w.next()?.parse::<f32>().ok()? + now;
+         let name = w.next()?.to_string();
+         let n: Vec<f32> = w.map_while(|v| v.parse().ok()).collect();
+         let at = |i: usize, other: f32| n.get(i).copied().unwrap_or(other);
+         if name == "close" {
+             // Only a thread of its own gets to it whatever the game is doing.
+-            std::thread::spawn(move || { std::thread::sleep(Duration::from_secs_f32(from)); conquest_runtime::screen::close_window() });
++            std::thread::spawn(move || { std::thread::sleep(Duration::from_secs_f32(from - now)); conquest_runtime::screen::close_window() });
+             return None;
+         }
+         if name == "size" {
+@@ -44,8 +70,7 @@
+         }
+         let (speed, time) = if name == "mouse" { ((at(0, 0.0), at(1, 0.0)), at(2, 1.0)) } else { ((0.0, 0.0), at(0, 0.1)) };
+         Some(Step { from, to: from + time, action: hash(&name), name, speed, seen: vec![], sums: [0.0; 5], frames: 0 })
+-    }).collect();
+-    *SCRIPT.lock().unwrap() = Some(Script { start: Instant::now(), last: Instant::now(), steps });
++    }).collect()
+ }
+ 
+ unsafe extern "Rust" {
+@@ -86,7 +111,18 @@
+     if player == 0 || unread == 0 { return; }
+     let samples = (1..=unread).map(|n| manager + 0xb8 + (write + 20 - n) % 20 * 0x1a8);
+     let newest = manager + 0xb8 + (write + 19) % 20 * 0x1a8;
+-    for s in script.steps.iter().filter(|s| (s.from..s.to).contains(&now)) {
++    let (keys, mouse) = crate::duel::wants();
++    for k in keys { if let Some(e) = find(player, k) {
++        let code = r32(e + 8);
++        let at = match r8(e + 4) { 2 => Some(0x184 + code), _ if code < 0x100 => Some(code), _ => special(manager, code) };
++        if let Some(at) = at { samples.clone().for_each(|s| w8(s + at, 0xff)); }
++    } }
++    if mouse != (0.0, 0.0) {
++        wf32(newest + 0x19c, rf32(newest + 0x19c) + mouse.0 * dt);
++        wf32(newest + 0x1a0, rf32(newest + 0x1a0) + mouse.1 * dt);
++    }
++    // A key stays down until the game has seen it, however slow the picture is.
++    for s in script.steps.iter().filter(|s| now >= s.from && (now < s.to || (s.name != "mouse" && s.frames != u32::MAX && !s.seen.iter().any(|v| v.0 == 2)))) {
+         if s.name == "mouse" {
+             wf32(newest + 0x19c, rf32(newest + 0x19c) + s.speed.0 * dt);
+             wf32(newest + 0x1a0, rf32(newest + 0x1a0) + s.speed.1 * dt);
+@@ -147,3 +183,19 @@
+     }
+     None
+ }
++
++/// TEST TOOL (campaign team): presses a key now.
++pub fn now(name: &str, time: f32) {
++    let mut s = SCRIPT.lock().unwrap();
++    let s = s.get_or_insert_with(|| Script { start: Instant::now(), last: Instant::now(), steps: vec![] });
++    let from = s.start.elapsed().as_secs_f32();
++    s.steps.retain(|s| s.frames != u32::MAX);
++    s.steps.push(Step { from, to: from + time, action: hash(name), name: name.into(), speed: (0.0, 0.0), seen: vec![], sums: [0.0; 5], frames: 0 });
++}
++pub fn now_mouse(x: f32, y: f32, time: f32) {
++    let mut s = SCRIPT.lock().unwrap();
++    let s = s.get_or_insert_with(|| Script { start: Instant::now(), last: Instant::now(), steps: vec![] });
++    let from = s.start.elapsed().as_secs_f32();
++    s.steps.retain(|s| s.frames != u32::MAX);
++    s.steps.push(Step { from, to: from + time, action: 0, name: "mouse".into(), speed: (x, y), seen: vec![], sums: [0.0; 5], frames: 0 });
++}
+diff -ruN -x target a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
+--- a/crates/runtime/src/lib.rs	2026-12-27 02:12:46.598575800 -0500
++++ b/crates/runtime/src/lib.rs	2026-12-27 02:12:48.720264800 -0500
+@@ -81,6 +81,22 @@
+ static GAME: OnceLock<Game> = OnceLock::new();
+ static LOG: Mutex<Option<std::fs::File>> = Mutex::new(None);
+ 
++pub fn user_file(name: &str) -> PathBuf { game().user.join(name) }
++pub use picture::{value as value_at, want as want_picture};
++/// Like readable, but remembers what it learned for a quarter of a second: Windows walks the whole rest of a region for
++/// each question, and the game's heap is one large region (hundreds of questions per picture took more than a second).
++pub fn readable_at(at: u32) -> Option<u32> {
++    thread_local!(static KNOWN: std::cell::RefCell<(Option<std::time::Instant>, Vec<(u32, u32)>)> = const { std::cell::RefCell::new((None, Vec::new())) });
++    KNOWN.with(|k| {
++        let mut k = k.borrow_mut();
++        if k.0.is_none_or(|t| t.elapsed().as_millis() > 250) { k.1.clear(); k.0 = Some(std::time::Instant::now()); }
++        if let Some(r) = k.1.iter().find(|r| at >= r.0 && at < r.1) { return Some(r.1); }
++        let (end, from) = (readable(at)?, at & !0xfff);
++        k.1.retain(|r| r.1 != end || r.0 < from);
++        k.1.push((from, end));
++        Some(end)
++    })
++}
+ fn game() -> &'static Game {
+     GAME.get().expect("the game is loaded before any of its code runs")
+ }
+@@ -181,7 +197,7 @@
+ }
+ 
+ /// The end of the readable memory around an address.
+-fn readable(at: u32) -> Option<u32> {
++pub(crate) fn readable(at: u32) -> Option<u32> {
+     let mut info: MemoryInfo = unsafe { core::mem::zeroed() };
+     let known = unsafe { VirtualQuery(at, &mut info, 28) } != 0;
+     (known && info.state == 0x1000 && info.protect & 0x101 == 0).then(|| info.base.saturating_add(info.size))
+diff -ruN -x target a/crates/runtime/src/picture.rs b/crates/runtime/src/picture.rs
+--- a/crates/runtime/src/picture.rs	2026-12-27 02:12:46.573819700 -0500
++++ b/crates/runtime/src/picture.rs	2026-12-27 02:12:48.776170100 -0500
+@@ -15,8 +15,12 @@
+     }
+ }
+ 
++/// EXPERIMENT: pictures asked for while the game runs.
++static WANTED: std::sync::Mutex<Vec<(Instant, String)>> = std::sync::Mutex::new(Vec::new());
++pub fn want(after: f32, name: &str) { WANTED.lock().unwrap().push((Instant::now() + std::time::Duration::from_secs_f32(after), name.into())); }
+ /// Called before a frame is shown.
+ pub fn take(device: P) {
++    if let Ok(mut l) = WANTED.lock() { while let Some(i) = l.iter().position(|w| w.0 <= Instant::now()) { let (_, name) = l.remove(i); if let Ok((w, h, rgb)) = unsafe { back_buffer(device) } { let _ = std::fs::write(game().user.join(format!("{name}.png")), png(w, h, &rgb)); log(format!("picture {name}")); } } }
+     static PLAN: OnceLock<(Instant, Vec<u32>, std::sync::atomic::AtomicUsize)> = OnceLock::new();
+     let (start, times, done) = PLAN.get_or_init(|| {
+         let times = std::env::var("CONQUEST_PICTURES").unwrap_or_default();
+@@ -93,6 +97,12 @@
+     out
+ }
+ 
++pub fn value(path: &str) -> Option<u32> {
++        path.split('+').try_fold(0u32, |v, step| {
++            let at = v.wrapping_add(u32::from_str_radix(step, 16).ok()?);
++            crate::readable(at).filter(|end| end - at >= 4).map(|_| unsafe { conquest_cpu::r32(at) })
++        })
++}
+ /// `CONQUEST_PEEK=cd7fa4,cd7ea0+150` notes game variables whenever one changes,
+ /// up to 200 times.
+ /// `+` follows a pointer: the value at (value at 0xcd7ea0) + 0x150.
+@@ -102,12 +112,7 @@
+     let Some(what) = WHAT.get_or_init(|| std::env::var("CONQUEST_PEEK").ok()) else { return };
+     let mut last = LAST.lock().unwrap();
+     if last.1 >= 200 { return; }
+-    let value = |path: &str| {
+-        path.split('+').try_fold(0u32, |v, step| {
+-            let at = v.wrapping_add(u32::from_str_radix(step, 16).ok()?);
+-            crate::readable(at).filter(|end| end - at >= 4).map(|_| unsafe { conquest_cpu::r32(at) })
+-        })
+-    };
++    let value = value;
+     let text: Vec<String> = what.split(',').map(|p| format!("{p}={}", value(p).map_or("-".into(), |v| format!("{v:x}")))).collect();
+     let text = text.join(" ");
+     if text == last.0 { return; }

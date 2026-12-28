@@ -1,0 +1,17 @@
+/target
+/launcher/target
+/dist
+/launcher/dist
+/compare/target
+# Everything derived from the game stays out of the repository.
+/generated
+# Older programs, and saved games and settings of this PC.
+/backup
+*.exe
+*.dll
+*.bik
+*.pak
+*.PAK
+*.bin
+*.iso
+*.pdb

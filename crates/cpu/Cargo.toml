@@ -1,0 +1,9 @@
+[package]
+name = "conquest-cpu"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+# Records recently entered functions so a crash can be traced.
+trace = []

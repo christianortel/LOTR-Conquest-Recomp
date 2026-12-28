@@ -1,0 +1,105 @@
+# Written by the recompiler: what the port needs from binkw32.dll. See needs.rs.
+file binkw32.dll
+base 18000000
+size 37000
+entry 180024f0
+time 47fd2d94
+length 29c00
+code 65195951d8224322
+section code 18001000 1a00 60000020 .text
+section code 18003000 200 60000020 BINKY12
+section code 18004000 a00 60000020 BINKY16
+section code 18005000 a00 60000020 BINKP8
+section code 18006000 1200 60000020 BINK16
+section code 18008000 1400 60000020 BINK32
+section code 1800a000 16000 60000020 BINK
+section data 18020000 1800 40000040 .rdata
+section data 18022000 53e4 c0000040 .data
+section data 18028000 5000 40000040 BINKBSS
+section data 1802d000 4200 c0000040 BINKDATA
+section free 18032000 2200 40000040 .rsrc
+section free 18035000 1400 42000040 .reloc
+free 18020000 17c
+free 18020180 1c
+free 180201a0 48
+free 180205c0 839
+free 18020e00 8d9
+pages 18020000 f274b3a680eefa43
+pages 18022000 dd8c9e8304224c62
+pages 18028000 1a94cae4a5cc6147 9ba7eddc2120595d add96bcb9b63facc 6ec96ac8b727b80c c7750272b16c22a3 3b9d28c29208cf59 8c551d6197bd8cbd 0d76a98d6491dc02
+pages 18030000 e5481eeaa987cfe5 0351ea36b4a026bd
+import USER32.dll 180200d4 GetWindow GetTopWindow GetWindowLongA GetActiveWindow GetWindowThreadProcessId UnregisterClassA CreateWindowExA EndPaint PeekMessageA ClientToScreen ReleaseDC DestroyWindow SetCursor DefWindowProcA GetCursorPos ScreenToClient GetWindowRect IsIconic GetSystemMetrics IsWindowVisible GetClientRect ChangeDisplaySettingsA RegisterClassA ShowCursor GetDC GetClassLongA BeginPaint MessageBoxA
+import GDI32.dll 18020000 SetStretchBltMode DeleteDC CreateDIBSection GetDeviceCaps StretchBlt GetDIBits GetPixel SetPixel DeleteObject SelectObject CreateCompatibleDC CreateCompatibleBitmap
+import KERNEL32.dll 18020034 HeapCreate HeapFree HeapAlloc DisableThreadLibraryCalls SetEvent GetCurrentProcess TerminateProcess CreateThread ReleaseSemaphore CreateSemaphoreA WaitForSingleObject CloseHandle CreateEventA SetThreadPriority WaitForMultipleObjects CreateMutexA ReleaseMutex ResumeThread LocalAlloc InterlockedExchange GetLastError Sleep GetWindowsDirectoryA GetSystemDirectoryA GetModuleFileNameA GetProcAddress LoadLibraryA SetErrorMode FreeLibrary GetModuleHandleA RaiseException GetCurrentProcessId OutputDebugStringA QueryPerformanceCounter GetTickCount QueryPerformanceFrequency CreateFileA SetFilePointer ReadFile
+import WINMM.dll 18020148 waveOutRestart waveOutPause waveOutWrite waveOutClose timeGetTime timeBeginPeriod timeEndPeriod waveOutSetVolume waveOutUnprepareHeader waveOutOpen waveOutPrepareHeader waveOutReset
+export 1800c300 1 _BinkBufferBlit@12
+export 1800af90 2 _BinkBufferCheckWinPos@12
+export 1800ca20 3 _BinkBufferClear@8
+export 1800c050 4 _BinkBufferClose@4
+export 1800c7f0 5 _BinkBufferGetDescription@4
+export 1800ca10 6 _BinkBufferGetError@0
+export 1800c160 7 _BinkBufferLock@4
+export 1800b5e0 8 _BinkBufferOpen@16
+export 1800a8e0 9 _BinkBufferSetDirectDraw@8
+export 1800c7e0 10 _BinkBufferSetHWND@8
+export 1800b040 11 _BinkBufferSetOffset@12
+export 1800adf0 12 _BinkBufferSetResolution@12
+export 1800c6e0 13 _BinkBufferSetScale@12
+export 1800c280 14 _BinkBufferUnlock@4
+export 1800ad10 15 _BinkCheckCursor@20
+export 1800f7c0 16 _BinkClose@4
+export 18010430 17 _BinkCloseTrack@4
+export 18010760 18 _BinkControlBackgroundIO@8
+export 18017d80 19 _BinkControlPlatformFeatures@8
+export 1800e750 20 _BinkCopyToBuffer@28
+export 1800e790 21 _BinkCopyToBufferRect@44
+export 1800ca60 22 _BinkDDSurfaceType@4
+export 1800cc40 23 _BinkDX8SurfaceType@4
+export 1800cd30 24 _BinkDX9SurfaceType@4
+export 1800ef50 25 _BinkDoFrame@4
+export 18001170 26 _BinkDoFrameAsync@12
+export 180012c0 27 _BinkDoFrameAsyncWait@8
+export 1800ce90 28 _BinkGetError@0
+export 1800d5b0 29 _BinkGetFrameBuffersInfo@8
+export 1800f4f0 30 _BinkGetKeyFrame@12
+export 180198c0 31 _BinkGetPalette@4
+export 1800fea0 32 _BinkGetRealtime@12
+export 18010030 33 _BinkGetRects@8
+export 1800fce0 34 _BinkGetSummary@8
+export 180104a0 35 _BinkGetTrackData@8
+export 18010300 36 _BinkGetTrackID@8
+export 180102e0 37 _BinkGetTrackMaxSize@8
+export 180102c0 38 _BinkGetTrackType@8
+export 1800f5d0 39 _BinkGoto@12
+export 1800a9d0 40 _BinkIsSoftwareCursor@8
+export 180102b0 41 _BinkLogoAddress@0
+export 1800f330 42 _BinkNextFrame@4
+export 1800d690 43 _BinkOpen@8
+export 18011be0 44 _BinkOpenDirectSound@4
+export 180122d0 45 _BinkOpenMiles@4
+export 18010320 46 _BinkOpenTrack@8
+export 18010ec0 47 _BinkOpenWaveOut@4
+export 1800fbb0 48 _BinkPause@8
+export 1800d670 49 _BinkRegisterFrameBuffers@8
+export 18001010 50 _BinkRequestStopAsyncThread@4
+export 1800add0 51 _BinkRestoreCursor@4
+export 180100f0 52 _BinkService@4
+export 1800ce40 53 _BinkSetError@4
+export 1800d2d0 54 _BinkSetFrameRate@8
+export 1800d300 55 _BinkSetIO@4
+export 1800d2f0 56 _BinkSetIOSize@4
+export 18010740 57 _BinkSetMemory@8
+export 18010200 58 _BinkSetMixBinVolumes@20
+export 180101a0 59 _BinkSetMixBins@16
+export 18010260 60 _BinkSetPan@12
+export 1800d310 61 _BinkSetSimulate@4
+export 18010600 62 _BinkSetSoundOnOff@8
+export 1800cea0 63 _BinkSetSoundSystem@8
+export 1800d320 64 _BinkSetSoundTrack@8
+export 180105e0 65 _BinkSetVideoOnOff@8
+export 18010150 66 _BinkSetVolume@12
+export 1800f2d0 67 _BinkShouldSkip@4
+export 18001000 68 _BinkStartAsyncThread@8
+export 1800fa30 69 _BinkWait@4
+export 18001020 70 _BinkWaitStopAsyncThread@4
+export 18012340 71 _RADTimerRead@0

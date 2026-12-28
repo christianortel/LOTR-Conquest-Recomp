@@ -1,0 +1,16 @@
+[package]
+name = "conquest-runtime"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+trace = ["conquest-cpu/trace"]
+
+[dependencies]
+conquest-cpu = { path = "../cpu" }
+conquest-link = { path = "../link" }
+conquest-pe = { path = "../pe" }
+tunnel = { package = "conquest-tunnel", path = "../tunnel" }
+# Fingerprints of the level files, as the launcher makes them.
+sha2 = "0.11"
