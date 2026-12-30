@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/emblem.png" width="150" alt="A dark tower inside a golden ring"></p>
+
 <h1 align="center">Conquest Recompilation</h1>
 
 <p align="center">
@@ -14,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/campaign.jpg" width="100%" alt="Two players defend the wall of Helm's Deep in the campaign">
+  <img src="docs/images/helms-deep.jpg" width="100%" alt="Uruk-hai storm the wall of Helm's Deep">
 </p>
 
 <p align="center">
@@ -42,12 +44,20 @@ Every difference from the original is listed in [Playing](docs/PLAYING.md#what-t
 
 | | |
 | :---: | :---: |
-| <img src="docs/images/launcher-home.jpg" alt="The launcher's first page"><br>**The launcher** | <img src="docs/images/launcher-host.jpg" alt="Choosing a battlefield"><br>**Choose a battlefield** |
-| <img src="docs/images/launcher-hosted-friends.jpg" alt="The waiting room with an invite"><br>**Invite your friends** | <img src="docs/images/helms-deep.jpg" alt="Fighting on the wall of Helm's Deep"><br>**Helm's Deep** |
+| <img src="docs/images/campaign.jpg" alt="Two players side by side on the wall of Helm's Deep"><br>**The campaign for two** | <img src="docs/images/minas-tirith.jpg" alt="A battle in Minas Tirith"><br>**Minas Tirith** |
+| <img src="docs/images/pelennor-fields.jpg" alt="A battle on the Pelennor Fields"><br>**Pelennor Fields** | <img src="docs/images/weathertop.jpg" alt="A battle at Weathertop"><br>**Weathertop** |
 
-<p align="center"><img src="docs/images/weathertop.jpg" width="70%" alt="A soldier at Weathertop at sunset"><br><b>Weathertop</b></p>
+<p align="center"><img src="docs/images/moria.jpg" width="70%" alt="Orcs in the Mines of Moria"><br><b>Moria</b></p>
 
-<sub>The names and the invite in these pictures are made up. The game's artwork belongs to its owners.</sub>
+<p align="center"><img src="docs/images/ultrawide.jpg" width="100%" alt="The game on a 32:9 screen"><br><b>Ultrawide, 3840 x 1080</b></p>
+
+**The launcher**
+
+| | | |
+| :---: | :---: | :---: |
+| <img src="docs/images/launcher-home.jpg" alt="The launcher's first page"><br>**First page** | <img src="docs/images/launcher-host.jpg" alt="Choosing a battlefield"><br>**Choose a battlefield** | <img src="docs/images/launcher-hosted-friends.jpg" alt="The waiting room with an invite"><br>**Invite your friends** |
+
+<sub>The battles were captured in version 0.4.1 with test players. The names and the invite in these pictures are made up. The game's artwork belongs to its owners.</sub>
 
 ## Play
 
@@ -65,11 +75,11 @@ Every difference from the original is listed in [Playing](docs/PLAYING.md#what-t
 | **Does not work** | Xbox 360, PlayStation 3 and Nintendo DS |
 
 You do not have to guess: the launcher checks your copy first, tells you what it found, and changes nothing in your
-game folder. If it says no, please [tell us what it says](https://github.com/christianortel/conquest-recomp/issues). Every report helps to support more copies.
+game folder. If it says no, please [tell us what it says](https://github.com/christianortel/LOTR-Conquest-Recomp/issues). Every report helps to support more copies.
 
 ### Start
 
-1. Download the ZIP from [Releases](https://github.com/christianortel/conquest-recomp/releases) and unpack all of it into a new folder, not into Program Files.
+1. Download the ZIP from [Releases](https://github.com/christianortel/LOTR-Conquest-Recomp/releases) and unpack all of it into a new folder, not into Program Files.
 2. Start `Conquest Launcher.exe`. It looks for your game; if it does not find it, show it the folder.
 3. Choose "Play alone", "Host a game" or "Join a game". Everybody who plays together needs the same version.
 
@@ -83,7 +93,7 @@ download with the SHA-256 in the release notes, or build it yourself. If you wan
 
 > [!WARNING]
 > **Public matches connect you with strangers.** The network code of the game is from 2009. We closed the holes we
-> found, but somebody malicious may still crash your game, and we cannot rule out worse. If that worries you, play
+> found, but somebody malicious may still crash your game, and we cannot rule out worse. Version 0.4.1 stops more damaged data before it reaches the game. If that worries you, play
 > by invite with people you know. There is no protection against cheating: the host's PC decides. Chat is not filtered.
 
 - **Other players:** those you play with can find out your internet address. As the host you can hide yours:
@@ -96,9 +106,9 @@ download with the SHA-256 in the release notes, or build it yourself. If you wan
 - **GitHub** is asked once a day whether there is a new version. You can switch this off in Help.
 
 **House rules for public matches:** no slurs, no harassment, no cheats. The host may remove anybody. Names of
-matches that break this are taken out of the list. Tell us about them in the [issues](https://github.com/christianortel/conquest-recomp/issues).
+matches that break this are taken out of the list. Tell us about them in the [issues](https://github.com/christianortel/LOTR-Conquest-Recomp/issues).
 
-**Something went wrong?** In the launcher choose Help, "Save a report", read it, and [open an issue](https://github.com/christianortel/conquest-recomp/issues/new/choose).
+**Something went wrong?** In the launcher choose Help, "Save a report", read it, and [open an issue](https://github.com/christianortel/LOTR-Conquest-Recomp/issues/new/choose).
 
 ## Build it yourself
 

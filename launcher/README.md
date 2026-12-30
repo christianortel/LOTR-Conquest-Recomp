@@ -17,7 +17,7 @@ Never give your folder "user" to anybody. It holds your saved games and your set
 ## The first start
 
 1. If you got a ZIP file, unpack all of it into a new folder.
-2. Start "Conquest Launcher.exe". Windows may say that it does not know the program. If you got it from the project's page, github.com/christianortel/conquest-recomp, and want to start it, choose "More info", then "Run anyway".
+2. Start "Conquest Launcher.exe". Windows may say that it does not know the program. If you got it from the project's page, github.com/christianortel/LOTR-Conquest-Recomp, and want to start it, choose "More info", then "Run anyway".
 3. The launcher looks for your game. If it does not find it, choose the folder yourself. It is the one with "Conquest.exe" in it.
 4. Type the name your friends will see.
 
@@ -87,7 +87,7 @@ Try these in this order:
 
 Some internet connections, mostly mobile ones, cannot host at all. No setting helps there. Another player has to host.
 
-If something else is wrong, choose Help, "Save a report", and tell about it at github.com/christianortel/conquest-recomp/issues. Read the file first: what you put there is public. Your names, internet addresses and invites are taken out.
+If something else is wrong, choose Help, "Save a report", and tell about it at github.com/christianortel/LOTR-Conquest-Recomp/issues. Read the file first: what you put there is public. Your names, internet addresses and invites are taken out.
 
 ## What is not there yet
 
