@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.4.0" src="https://img.shields.io/badge/version-0.4.0-c9a227">
+  <img alt="Version 0.4.1" src="https://img.shields.io/badge/version-0.4.1-c9a227">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2b5797">
   <img alt="Written in Rust" src="https://img.shields.io/badge/written%20in-Rust-8a3b12">
   <a href="https://discord.gg/FnmYZBuXJg"><img alt="Discord" src="https://img.shields.io/badge/Discord-find%20a%20match-5865F2"></a>

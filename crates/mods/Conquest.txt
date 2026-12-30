@@ -306,3 +306,37 @@ wrap 00840848                       # event for a creature: one about an older b
 wrap 007f61f1                       # ... the body that a player moves
 wrap 007f4fc1                       # ... his own body while he rides
 wrap 0071be1e                       # the host tells a guest the level: also one whose game shows no lobby
+wrap 00884019                       # a mixture of poses, one of which there is not: a packet may say so
+wrap 00407633                       # numbers with a point, directions, turns: not what was there before, once a packet has ended
+wrap 0040c6ce                       # the same
+wrap 0040db5c                       # the same
+wrap 0040ebf4                       # the same
+wrap 00427daf                       # the same
+wrap 00427ebc                       # the same
+wrap 00906378                       # 32 bits with a point: only if they are a number
+wrap 007186c1                       # what the camera sees of the ground, for the grass: eight corners at most
+wrap 00718543                       # ... its next corner
+wrap 007ff591                       # a projectile that sticks in something: also one that nobody draws
+wrap 0087c499                       # movements that go over into each other: without those that there are not
+wrap 0040520d                       # movement by number, for a packet: one that has no parts
+wrap 0071a511                       # a player leaves, by number: one that there is not
+wrap 007f5252                       # a player's army: an index into tables, 0 to 32
+wrap 0082591f                       # how a creature moves now, by name: only what there is
+wrap 008a3b26                       # object by its handle: only places that the two tables have
+wrap 0071a200                       # a guest sets its clock by the host's: not while the host's packet says that no match runs
+wrap 0073942d                       # the choice of classes on the HUD: also with none
+wrap 007302de                       # places of an army on the HUD: three armies have a list
+wrap 00744054                       # ... the same for the big map
+wrap 0084d93a                       # something is fixed to a bone: only to one that the model has
+wrap 00824579                       # a player stops moving: also one without a body
+wrap 00492c9e                       # one thing of the world is made, changed or removed: not one that nobody has made
+wrap 0040dd97                       # how a body moves on, by number: only as this body can
+wrap 008dedfc                       # a player gets a body, and one to ride on: only if there is something that moves it
+wrap 008c6d79                       # a thing leaves the world: only one that is there, and one waiting for its end only under a free number
+wrap 0086e78f                       # a body gets what it can do: it begins with something of that
+wrap 0073176c                       # a line for the HUD: only if a place is left
+wrap 007f3ff7                       # a thing is taken up: only by a creature
+wrap 008c8501                       # message 11h, about a creature: only in a level
+wrap 0073094f                       # a time for a part of the HUD: only if it is there
+wrap 0071b7b5                       # chat: only where it can be shown
+wrap 007f648f                       # a player's state: without the HUD's part if that is not there

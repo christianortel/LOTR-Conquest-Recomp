@@ -125,25 +125,25 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 
 [[package]]
 name = "conquest-conformance"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "conquest-cpu",
 ]
 
 [[package]]
 name = "conquest-cpu"
-version = "0.4.0"
+version = "0.4.1"
 
 [[package]]
 name = "conquest-link"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "conquest-cpu",
 ]
 
 [[package]]
 name = "conquest-meet"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "snow",
  "socket2",
@@ -151,7 +151,7 @@ dependencies = [
 
 [[package]]
 name = "conquest-mods"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "conquest-cpu",
  "conquest-link",
@@ -160,11 +160,11 @@ dependencies = [
 
 [[package]]
 name = "conquest-pe"
-version = "0.4.0"
+version = "0.4.1"
 
 [[package]]
 name = "conquest-recompiler"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "conquest-pe",
  "iced-x86",
@@ -172,7 +172,7 @@ dependencies = [
 
 [[package]]
 name = "conquest-runtime"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "conquest-cpu",
  "conquest-link",
@@ -183,11 +183,11 @@ dependencies = [
 
 [[package]]
 name = "conquest-testpack"
-version = "0.4.0"
+version = "0.4.1"
 
 [[package]]
 name = "conquest-tunnel"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "conquest-meet",
  "snow",

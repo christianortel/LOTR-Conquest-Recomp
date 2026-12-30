@@ -230,3 +230,14 @@ server at Oracle (Ashburn). To move the server: install it elsewhere (`send.sh`)
 duckdns.org, then stop the old one. Launchers look the name up again after 30 seconds of silence. Oracle may
 take back a free server that is hardly used for seven days. To try it out:
 `"Conquest Launcher.exe" --connection-test out.txt meet:conquest-recomp.duckdns.org`.
+
+Measured on that server on 30 December 2026 (Oracle VM.Standard.E2.1.Micro), at 144 steps a second, all guests
+through the server, the made-up players on the same small machine:
+
+| Guests through the server | Traffic out | Lost | Delay in the server |
+|---|---|---|---|
+| 64, for 150 seconds | 20 Mbit/s | 0.15 % | 0.8 ms, 99 % below 92 ms |
+| 96, for 150 seconds | 31 Mbit/s | 0 % | 1.1 ms, 99 % below 4 ms |
+| 120, for 20 seconds | 34 Mbit/s | 4.7 % | 0.4 s: the processor is full, made-up players included |
+
+The way through Oracle's network was not part of this.

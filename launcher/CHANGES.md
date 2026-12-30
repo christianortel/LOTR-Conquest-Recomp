@@ -177,3 +177,7 @@ Laid together: the meeting server and 0.2.1 in one state (above, `merged` 364899
 - The meeting server is known to the program: public games, and a way through it for those who cannot reach each other. Off switch "Use the meeting server" (`use_server = no` in `launcher.ini`, read by the game too).
 - The game's own list shows only public games of the same version, and says once that their hosts are strangers.
 - `SAME_GAME` stays empty: new fingerprint.
+
+## 2026-12-30, version 0.4.1
+
+- Nothing new in the launcher itself. The game has a new fingerprint (guards against damaged packets of a host), so it plays only with 0.4.1. `SAME_GAME` stays empty.

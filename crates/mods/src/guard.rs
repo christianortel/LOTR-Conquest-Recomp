@@ -18,6 +18,19 @@ unsafe extern "Rust" {
     fn o_0067fe9a(c: &mut Cpu);
     fn o_00680236(c: &mut Cpu);
     fn f_0067ea94(c: &mut Cpu);
+    fn f_00824223(c: &mut Cpu);
+    fn f_0041fe1f(c: &mut Cpu);
+    fn f_0041fdf4(c: &mut Cpu);
+    fn o_008c6d79(c: &mut Cpu);
+    fn o_0073176c(c: &mut Cpu);
+    fn o_007f3ff7(c: &mut Cpu);
+    fn o_008c8501(c: &mut Cpu);
+    fn o_0073094f(c: &mut Cpu);
+    fn o_0071b7b5(c: &mut Cpu);
+    fn o_007f648f(c: &mut Cpu);
+    fn o_0086e78f(c: &mut Cpu);
+    fn f_00414d8a(c: &mut Cpu);
+    fn f_0042c0f1(c: &mut Cpu);
     fn o_00905fde(c: &mut Cpu);
     fn o_00906428(c: &mut Cpu);
     fn o_009063e4(c: &mut Cpu);
@@ -54,6 +67,32 @@ unsafe extern "Rust" {
     fn o_008c7ac4(c: &mut Cpu);
     fn o_008c813b(c: &mut Cpu);
     fn o_00906195(c: &mut Cpu);
+    fn o_00884019(c: &mut Cpu);
+    fn o_00407633(c: &mut Cpu);
+    fn o_0040c6ce(c: &mut Cpu);
+    fn o_0040db5c(c: &mut Cpu);
+    fn o_0040ebf4(c: &mut Cpu);
+    fn o_00427daf(c: &mut Cpu);
+    fn o_00427ebc(c: &mut Cpu);
+    fn o_00906378(c: &mut Cpu);
+    fn o_007186c1(c: &mut Cpu);
+    fn o_00718543(c: &mut Cpu);
+    fn o_008dedfc(c: &mut Cpu);
+    fn o_0040dd97(c: &mut Cpu);
+    fn o_00492c9e(c: &mut Cpu);
+    fn o_00824579(c: &mut Cpu);
+    fn o_0084d93a(c: &mut Cpu);
+    fn o_00744054(c: &mut Cpu);
+    fn o_007302de(c: &mut Cpu);
+    fn o_0073942d(c: &mut Cpu);
+    fn o_0071a200(c: &mut Cpu);
+    fn o_008a3b26(c: &mut Cpu);
+    fn o_0082591f(c: &mut Cpu);
+    fn o_007f5252(c: &mut Cpu);
+    fn o_0071a511(c: &mut Cpu);
+    fn o_0040520d(c: &mut Cpu);
+    fn o_0087c499(c: &mut Cpu);
+    fn o_007ff591(c: &mut Cpu);
     fn o_00906232(c: &mut Cpu);
     fn o_009063b1(c: &mut Cpu);
     fn o_00408347(c: &mut Cpu);
@@ -264,6 +303,49 @@ unsafe fn f_0090654d(c: &mut Cpu) {
     o_0090654d(c)
 }
 
+/// Numbers with a point, directions and turns that a packet holds in a few bits. Like the
+/// readers above these leave the place as it was if a packet has ended before, and it
+/// is used all the same: a soldier then stood at a place that is no number, and with
+/// him the camera. They now give what a packet full of zeros gives, which is a number.
+macro_rules! numbers { ($($new:ident $old:ident $reader:ident;)*) => { $(
+    #[unsafe(no_mangle)]
+    unsafe fn $new(c: &mut Cpu) {
+        static ZEROS: [u32; 16] = [0; 16];
+        let (before, reader, args) = (Saved::of(c), c.$reader, [r32(c.esp + 4), r32(c.esp + 8)]);
+        $old(c);
+        if r32(reader + 4) == 0 || !ON.load(Relaxed) { return; }
+        let after = Saved::of(c);
+        before.restore(c);
+        w32(c.esp + 4, args[0]);
+        w32(c.esp + 8, args[1]);
+        let zeros = ZEROS.as_ptr() as u32;
+        let mut empty = [0, 0, 0, zeros, zeros + 64, 0, zeros, 0];
+        c.$reader = empty.as_mut_ptr() as u32;
+        $old(c);
+        after.restore(c);
+        std::hint::black_box(&empty);
+    }
+)* } }
+numbers! {
+    f_00407633 o_00407633 esi;
+    f_0040c6ce o_0040c6ce eax;
+    f_0040db5c o_0040db5c eax;
+    f_0040ebf4 o_0040ebf4 esi;
+    f_00427daf o_00427daf eax;
+    f_00427ebc o_00427ebc edi;
+}
+/// A number with a point as it is, 32 bits: (reader, place). Some of these patterns are no
+/// number, and every sum with one is none either.
+#[unsafe(no_mangle)]
+unsafe fn f_00906378(c: &mut Cpu) {
+    let at = r32(c.esp + 8);
+    o_00906378(c);
+    if ON.load(Relaxed) && !rf32(at).is_finite() {
+        refused(|| "a number that is none".into());
+        w32(at, 0);
+    }
+}
+
 // ---- numbers of players and things ----
 
 /// Player by number: (number, 16 bits), ecx the table. ffff is nobody.
@@ -291,6 +373,16 @@ unsafe fn f_0071a6a5(c: &mut Cpu) {
             broken(reader);
             return back(c, 0, 12);
         }
+        // A second thing for a player who has one, or one with a number that no player has: the
+        // lists of what belongs to them then lead into each other. And places for numbers.
+        let ghosts = r32(c.ecx + 0x60);
+        let wanted = r32(c.esp + 8) & 0xffff;
+        if ask(c, f_00680c67, [wanted, ghosts], &[]) == 0
+            && (wanted >= 16 || own && r32(r32(players + 0x64 + 4 * place) + 0x1990) != 0 || !two_left(ghosts + 0x2c)) {
+            refused(|| format!("a second player at place {place}, number {wanted}"));
+            broken(reader);
+            return back(c, 0, 12);
+        }
         // With all 16 places taken the original gets no player, and uses it all the same.
         let (this, number) = (c.ecx, r32(c.esp + 8));
         if !own && (0..16).all(|n| r32(players + 0x24 + 4 * n) != 0) && ask(c, f_00680c67, [number, r32(this + 0x60)], &[]) == 0 {
@@ -301,6 +393,9 @@ unsafe fn f_0071a6a5(c: &mut Cpu) {
     }
     o_0071a6a5(c)
 }
+/// Whether a store of numbers has two places left. The original takes the first free one without
+/// a look whether there is any; to give a thing another number it needs one more for a moment.
+unsafe fn two_left(store: u32) -> bool { let free = r32(store); free != 0 && r32(free) != 0 }
 thread_local! {
     /// While the guard asks whether a kind exists: whether the table of classes has it.
     static LOOKED: core::cell::Cell<Option<bool>> = const { core::cell::Cell::new(None) };
@@ -332,6 +427,8 @@ unsafe fn f_008c6fda(c: &mut Cpu) {
             ask(c, f_008c636d, [number, this], &[]) != 0
         } else if number < r32(ghosts + 0x44) {
             true // The original says no by itself.
+        } else if !two_left(ghosts + 0x2c) || !two_left(this + 0x20) {
+            false
         } else {
             let kind = ahead(c, reader, false, 32).1;
             // The original reads its list of kinds without looking where that ends.
@@ -348,7 +445,7 @@ unsafe fn f_008c6fda(c: &mut Cpu) {
             LOOKED.take() == Some(true)
         };
         if !there {
-            refused(|| format!("object {number} of an unknown kind"));
+            refused(|| format!("object {number} of an unknown kind, or one too many"));
             broken(reader);
             return back(c, 0, 12);
         }
@@ -777,4 +874,430 @@ pub unsafe fn level(states: unsafe fn() -> Vec<String>) {
     let left = session() == 0 || r32(session() + 4) == 0;
     if left || loads == BEGUN && is("GuestPlays") { LOADS.store(0, Relaxed); }
     else if is("GameLoad") { LOADS.store(BEGUN, Relaxed); }
+}
+
+// ---- what broken movements lead to ----
+
+/// Puts together a pose from others: (the list of steps, _, _), eax the mixture: +4 its
+/// own number, +0D8h how many poses, from +18h on 18h bytes for each: share, +4 +8 shares
+/// of single bones, +0Ch its number. A packet may say that there is no animation for one,
+/// -1. The original looks for that only if there is a single one; else it takes for the
+/// pose's address what lies in the memory there. Such a one counts for nothing now, and
+/// if there is no other, the creature stands as its model does.
+#[unsafe(no_mangle)]
+unsafe fn f_00884019(c: &mut Cpu) {
+    let (steps, mix) = (r32(c.esp + 4), c.eax);
+    let count = u32::from(r8(mix + 0xd8));
+    let part = |n: u32| mix + 0x18 + 0x18 * n;
+    let number = |n: u32| r32(part(n) + 0xc) as i32;
+    if count == 1 || count > 8 || count > 0 && (0..count).all(|n| number(n) >= 0) || !ON.load(Relaxed) { return o_00884019(c); }
+    refused(|| "a mixture with a pose that there is not".into());
+    // +14h of a model: how it stands. The original takes the address from here at once.
+    let stands = [0, r32(r32(mix + 0xf0) + 0x14)];
+    let own = steps + 0x4014 + 4 * r32(mix + 4);
+    let before = r32(own);
+    w32(own, stands.as_ptr() as u32);
+    if count == 0 { w8(mix + 0xd8, 1); w32(part(0) + 0xc, !0); }
+    for n in (0..count.max(1)).filter(|&n| number(n) < 0) {
+        for at in [0, 4, 8] { w32(part(n) + at, 0); }
+        w32(part(n) + 0xc, r32(mix + 4));
+    }
+    let single = r8(mix + 0xd8) == 1;
+    // A second one without a share, as a single one goes another way.
+    if single { for at in (0..0x18).step_by(4) { w32(part(1) + at, r32(part(0) + at)); } w8(mix + 0xd8, 2); }
+    o_00884019(c);
+    if r32(own) == stands.as_ptr() as u32 { w32(own, before); }
+}
+
+/// How many corners the outline below has so far.
+static CORNERS: AtomicU32 = AtomicU32::new(0);
+/// The outline of eight points on the ground that the camera sees, for the grass: (where to, how
+/// many). There is room for eight. The original goes from corner to corner until it is back
+/// at the first one, which it never is if a point is no number.
+#[unsafe(no_mangle)]
+unsafe fn f_007186c1(c: &mut Cpu) {
+    CORNERS.store(1, Relaxed);
+    o_007186c1(c)
+}
+/// Its next corner, -1 if there is none, which ends it just as the first one does.
+#[unsafe(no_mangle)]
+unsafe fn f_00718543(c: &mut Cpu) {
+    if CORNERS.fetch_add(1, Relaxed) >= 8 && ON.load(Relaxed) { return back(c, !0, 0); }
+    o_00718543(c)
+}
+
+/// A projectile that sticks in something moves with it: (projectile, where, how far up). It gives
+/// its new place to what draws it (+128h), and the original does not ask whether there
+/// is any. Without it goes as one that sticks in nothing.
+#[unsafe(no_mangle)]
+unsafe fn f_007ff591(c: &mut Cpu) {
+    static NOTHING: u32 = 0;
+    if ON.load(Relaxed) && r32(r32(c.esp + 4) + 0x128) == 0 {
+        refused(|| "a projectile without a body in something".into());
+        w32(c.esp + 12, &raw const NOTHING as u32);
+    }
+    o_007ff591(c)
+}
+
+/// Movements that go over into each other, one step on: eax the list, 18h bytes for each with
+/// its number first, how many at +60h. For each the original's only caller then looks
+/// into a table, also for the number -1, which a packet may hold for "none".
+#[unsafe(no_mangle)]
+unsafe fn f_0087c499(c: &mut Cpu) {
+    let list = c.eax;
+    o_0087c499(c);
+    let count = r32(list + 0x60);
+    if !ON.load(Relaxed) || count > 4 || (0..count).all(|n| r32(list + 0x18 * n) as i32 >= 0) { return; }
+    refused(|| "a movement that there is not".into());
+    let mut left = 0;
+    for n in (0..count).filter(|&n| r32(list + 0x18 * n) as i32 >= 0).collect::<Vec<_>>() {
+        for at in (0..0x18).step_by(4) { w32(list + 0x18 * left + at, r32(list + 0x18 * n + at)); }
+        left += 1;
+    }
+    w32(list + 0x60, left);
+}
+
+/// A movement by its number: (number, 16 bits). +4 its parts, 38h bytes for each, +8 how
+/// many. Some have none. A packet that names a part of such a one is broken (009063e4 above
+/// says so), but its reader (0087c8d2) looks at the part before it asks. It gets an empty one.
+#[unsafe(no_mangle)]
+unsafe fn f_0040520d(c: &mut Cpu) {
+    let from = r32(c.esp);
+    o_0040520d(c);
+    if from != 0x87_c953 || !ON.load(Relaxed) || c.eax != 0 && r32(c.eax + 8) != 0 && r32(c.eax + 4) != 0 { return; }
+    static PART: [u32; 14] = [0; 14];
+    static NONE: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
+    NONE[1].store(PART.as_ptr() as u32, Relaxed);
+    c.eax = NONE.as_ptr() as u32;
+}
+
+/// Takes a player out of the table of all players: (table), eax the player. A packet may name
+/// a number that nobody has; only the original's lines after this one ask for that.
+#[unsafe(no_mangle)]
+unsafe fn f_0071a511(c: &mut Cpu) {
+    if ON.load(Relaxed) && c.eax == 0 {
+        refused(|| "the end of a player who is not here".into());
+        return back(c, 0, 4);
+    }
+    o_0071a511(c)
+}
+
+/// Gives a player (eax) an army (edi), a place in several tables like that of a creature above.
+#[unsafe(no_mangle)]
+unsafe fn f_007f5252(c: &mut Cpu) {
+    let army = c.edi;
+    if ON.load(Relaxed) && army > 0x20 && army != r32(c.eax + 0x1ca0) {
+        refused(|| format!("a player in army {army}"));
+        return back(c, 0, 0);
+    }
+    o_007f5252(c)
+}
+
+/// Lets a creature (edi) move in another way: (its name, _, _, _, _). The original
+/// looks the name up and uses what it finds, also if that is nothing.
+#[unsafe(no_mangle)]
+unsafe fn f_0082591f(c: &mut Cpu) {
+    let name = r32(c.esp + 4);
+    if ON.load(Relaxed) && ask(c, f_00824223, [0, name], &[]) == 0 {
+        refused(|| "a way to move that there is not".into());
+        return back(c, 0, 20);
+    }
+    o_0082591f(c)
+}
+
+/// An object by its handle: eax its address. The upper 14 bits are a place in one of the world's
+/// two tables, the rest has to stand in that place, or there is no such object any more.
+/// Whatever a packet leaves in a handle, a place behind the tables is none.
+#[unsafe(no_mangle)]
+unsafe fn f_008a3b26(c: &mut Cpu) {
+    /// Places in the table of all that comes and goes, as in Conquest.txt.
+    const COMES_AND_GOES: u32 = 4096;
+    // Where a carried thing has been brought (007f42f9): a place in a list by its number from a packet,
+    // ecx. edx is the list's own start, esi still what the two were asked with that know the lists.
+    if r32(c.esp) == 0x7f_4425 && ON.load(Relaxed) {
+        let known = [f_0041fe1f as unsafe fn(&mut Cpu), f_0041fdf4].into_iter().any(|f| {
+            let list = ask(c, f, [0, 0], &[]);
+            list + u32::from(r16(list + 2)) == c.edx && c.ecx < u32::from(r16(list))
+        });
+        if !known {
+            refused(|| format!("goal {}", c.ecx));
+            return back(c, 0, 0);
+        }
+    }
+    let (handle, world) = (r32(c.eax), r32(0xcd_7e2c));
+    // At the end of a level the second table goes, but not the number of its places.
+    let places = if handle & 0x3_ffff == 1 {
+        if world == 0 || r32(world + 0x274) == 0 { 0 } else { r32(world + 0x278) }
+    } else if world == 0 || r32(world + 0x270) == 0 { 0 } else { COMES_AND_GOES };
+    if handle >> 18 >= places && handle != r32(0xcd_82f8) && ON.load(Relaxed) {
+        refused(|| format!("object {handle:08x}"));
+        return back(c, 0, 0);
+    }
+    o_008a3b26(c)
+}
+
+/// A guest sets its clock by the host's: ecx > +4 what the last packet said, +9Dh of it whether
+/// that is new. A packet can say -1 steps per second, as between two matches; the original
+/// then divides by the length of a step, which is 0.
+#[unsafe(no_mangle)]
+unsafe fn f_0071a200(c: &mut Cpu) {
+    let told = r32(c.ecx + 4);
+    if ON.load(Relaxed) && r32(0xa3_e83c) as i32 <= 0 && r8(told + 0x9d) != 0 && r8(c.ecx + 8) == 0 {
+        refused(|| "the time of a match that does not run".into());
+        w8(told + 0x9d, 0);
+    }
+    o_0071a200(c)
+}
+
+/// Shows which class is chosen: (the choice), +64h the list of its classes. The original looks at the
+/// first one before it asks whether there is any, and there is none if a packet has
+/// changed what the player may be.
+#[unsafe(no_mangle)]
+unsafe fn f_0073942d(c: &mut Cpu) {
+    let choice = r32(c.esp + 4);
+    let list = choice + 0x64;
+    if ON.load(Relaxed) && r32(list) == list && r8(choice + 0x122) != 0 && r8(choice + 0x123) == 0 {
+        refused(|| "a choice between no classes".into());
+        return back(c, 0, 4);
+    }
+    o_0073942d(c)
+}
+
+/// The HUD's places for the army of the creature that its player moves: eax the HUD, +68h that
+/// creature. Only three armies have a list of places, 0 to 2.
+#[unsafe(no_mangle)]
+unsafe fn f_007302de(c: &mut Cpu) {
+    if ON.load(Relaxed) {
+        let creature = ask(c, f_008a3b26, [c.eax + 0x68, 0], &[]);
+        if creature != 0 && r32(creature + 0x1b4) > 2 && is_creature(c, creature) {
+            refused(|| format!("places of army {}", r32(creature + 0x1b4)));
+            return back(c, 0, 0);
+        }
+    }
+    o_007302de(c)
+}
+/// Whether an object is a creature: 0042c0f1 has it in esi.
+unsafe fn is_creature(c: &mut Cpu, object: u32) -> bool {
+    let esi = core::mem::replace(&mut c.esi, object);
+    let r = ask(c, f_0042c0f1, [0, 0], &[]);
+    c.esi = esi;
+    r != 0
+}
+
+/// The army of the player of a HUD (eax). The big map (008ca2a8 and 008ca50b) goes through the
+/// places of that army, and the list of points (008c90ef) counts in two places on the stack.
+#[unsafe(no_mangle)]
+unsafe fn f_00744054(c: &mut Cpu) {
+    let from = r32(c.esp);
+    o_00744054(c);
+    if ON.load(Relaxed) && c.eax > 2 && matches!(from, 0x8c_a315 | 0x8c_a56e | 0x8c_9237) {
+        refused(|| format!("a map of army {}", c.eax));
+        c.eax = 0;
+    }
+}
+
+/// Fixes a thing to a creature: (creature, thing, bone of the creature, bone of the thing, _).
+/// -1 is none. A packet may say up to 255, whatever the model has.
+#[unsafe(no_mangle)]
+unsafe fn f_0084d93a(c: &mut Cpu) {
+    if ON.load(Relaxed) {
+        // A thing on itself, or on what is fixed to it: drawing it would never end. +11Ch: on what.
+        let (thing, mut on) = (r32(c.esp + 8), r32(c.esp + 4));
+        for _ in 0..32 {
+            if thing == 0 || on == 0 { break; }
+            if on == thing {
+                refused(|| "a thing fixed to itself".into());
+                return back(c, 0, 20);
+            }
+            on = ask(c, f_008a3b26, [on + 0x11c, 0], &[]);
+        }
+        for (whose, bone) in [(4, 12), (8, 16)] {
+            let (object, number) = (r32(c.esp + whose), r32(c.esp + bone));
+            if number == !0 || bones(object).is_none_or(|most| number < most) { continue; }
+            refused(|| format!("bone {number}"));
+            w32(c.esp + bone, !0);
+        }
+    }
+    o_0084d93a(c)
+}
+/// How many bones an object's model has: +128h what draws it, of the kind 5 if it has bones,
+/// +1A0h of that its model, +0D0h what it was made from. None if that cannot be told.
+unsafe fn bones(object: u32) -> Option<u32> {
+    let drawn = if object == 0 { 0 } else { r32(object + 0x128) };
+    if drawn == 0 || r32(drawn + 0x98) != 5 { return None; }
+    let model = r32(drawn + 0x1a0);
+    let from = if model == 0 { 0 } else { r32(model + 0xd0) };
+    (from != 0).then(|| r32(from + 0x94))
+}
+
+/// The creature that a player moves (edi) stops. Not all who say so (008def20) ask whether
+/// the player has any; a packet may just have taken it away.
+#[unsafe(no_mangle)]
+unsafe fn f_00824579(c: &mut Cpu) {
+    if ON.load(Relaxed) && c.edi == 0 {
+        refused(|| "a player without a body stops".into());
+        return back(c, 0, 0);
+    }
+    o_00824579(c)
+}
+
+/// Makes, changes or removes one thing: (all things, _), eax the reader. 3 bits for what is done,
+/// 0 is to remove, then 16 for the thing's number, then one whether it is new. The original
+/// - does not notice the end of the packet here, and goes on as often as the packet has said,
+/// - gives things that wait for their end 128 numbers of their own, from +44h of the table on, which
+///   no host ever names: with them the list of those that wait (008c6d79) grew without end,
+/// - lets the one who has made a thing (+44h) read and remove it, without a look whether there is any.
+#[unsafe(no_mangle)]
+unsafe fn f_00492c9e(c: &mut Cpu) {
+    let (reader, all) = (c.eax, r32(c.esp + 4));
+    if ON.load(Relaxed) && r32(reader + 4) == 0 {
+        // The same sum as in 00466910.
+        let [end, end_bit, at, bit] = [0x10, 0x14, 0x18, 0x1c].map(|n| r32(reader + n));
+        let left = (end.wrapping_sub(at).wrapping_mul(8)).wrapping_add(end_bit).wrapping_sub(bit) as i32;
+        let next = if left < 19 { 0 } else { ahead(c, reader, false, 19).1 };
+        let (what, number, things) = (next & 7, next >> 3, r32(all + 4));
+        let own = r32(things + 0x44);
+        let nobodys = left >= 19 && {
+            let thing = ask(c, f_00680c67, [number, things], &[]);
+            thing != 0 && r32(thing + 0x44) == 0
+                && (what == 0 || what > 1 && left >= 20 && ahead(c, reader, false, 20).1 >> 19 == 0)
+        };
+        if left < 19 || (own..own + 0x80).contains(&number) || nobodys {
+            refused(|| format!("thing {number}, to do {what}, {left} bits left"));
+            broken(reader);
+            return back(c, 0, 8);
+        }
+    }
+    o_00492c9e(c)
+}
+/// Takes a thing out of the world's list: (number), ecx the list, +74h all things. One whose end has
+/// to wait (flag 400h) gets one of 128 numbers. The original does not look whether that is still
+/// in use; then one thing stands in the list of those that wait twice, and is removed twice.
+#[unsafe(no_mangle)]
+unsafe fn f_008c6d79(c: &mut Cpu) {
+    if ON.load(Relaxed) {
+        let (number, things) = (r32(c.esp + 4) & 0xffff, r32(c.ecx + 0x74));
+        let thing = ask(c, f_00680c67, [number, things], &[]);
+        if thing == 0 {
+            refused(|| format!("the end of thing {number}, which there is not"));
+            return back(c, 0, 4);
+        }
+        if r32(thing + 0x54) & 0x400 != 0 {
+            let next = (r32(things + 0x44) + (r32(things + 0x4c) & 0x7f)) & 0xffff;
+            if ask(c, f_00680c67, [next, things], &[]) != 0 {
+                refused(|| "more things that wait for their end than there are numbers".into());
+                w32(thing + 0x54, r32(thing + 0x54) & !0x400);
+            }
+        }
+    }
+    o_008c6d79(c)
+}
+
+/// A body (esi) goes on in another way, number edi: standing, falling and so on. +0Ch > +8 all six of
+/// them; not every body has each, and a packet may name any.
+#[unsafe(no_mangle)]
+unsafe fn f_0040dd97(c: &mut Cpu) {
+    if ON.load(Relaxed) && (c.edi > 5 || r32(r32(c.esi + 0xc) + 8 + 4 * c.edi) == 0) {
+        refused(|| format!("a body that goes on as {}", c.edi));
+        return back(c, 0, 8);
+    }
+    o_0040dd97(c)
+}
+
+/// A player gets another body: (player, body, what it rides on). +1C94h and +1C98h are those
+/// until now, +1C9Ch what moves them, which the original uses without a look, as it does a
+/// body for one who rides.
+#[unsafe(no_mangle)]
+unsafe fn f_008dedfc(c: &mut Cpu) {
+    let [player, body, mount] = [4, 8, 12].map(|at| r32(c.esp + at));
+    if ON.load(Relaxed) && player != 0 {
+        let same = ask(c, f_00414d8a, [player + 0x1c94, 0], &[]) == body && ask(c, f_00414d8a, [player + 0x1c98, 0], &[]) == mount;
+        if !same && (body == 0 && mount != 0 || ask(c, f_008a3b26, [player + 0x1c9c, 0], &[]) == 0) {
+            refused(|| "a body for a player who cannot move it".into());
+            return back(c, 0, 0);
+        }
+    }
+    o_008dedfc(c)
+}
+
+/// A body (esi) gets what it can do: +5B0h six ways to go on, +700h (F0h bytes for each of two steps)
+/// in which it is, which a packet may have said while there was none like that.
+#[unsafe(no_mangle)]
+unsafe fn f_0086e78f(c: &mut Cpu) {
+    let at = (c.esi + 0x700).wrapping_add(r32(0xcd_7ec4).wrapping_mul(0xf0));
+    let (all, now) = (r32(c.esi + 0x5b0), r32(at));
+    if ON.load(Relaxed) && all != 0 && (now > 5 || r32(all + 4 * now) == 0) {
+        refused(|| format!("a new body that goes on as {now}"));
+        w32(at, 0);
+    }
+    o_0086e78f(c)
+}
+
+/// A line for the HUD: (its part, _, _, _, _, _), +37F4h the free places, of which there are 32.
+/// The original does not ask whether one is left.
+#[unsafe(no_mangle)]
+unsafe fn f_0073176c(c: &mut Cpu) {
+    let part = r32(c.esp + 4);
+    if ON.load(Relaxed) && (part == 0 || r32(part + 0x37f4) == 0) {
+        refused(|| "a line more than the HUD can keep".into());
+        return back(c, 0, 24);
+    }
+    o_0073176c(c)
+}
+
+/// Somebody takes a thing up: (thing, creature). A packet can name something that is no creature.
+#[unsafe(no_mangle)]
+unsafe fn f_007f3ff7(c: &mut Cpu) {
+    if ON.load(Relaxed) && r32(c.esp + 8) == 0 {
+        refused(|| "a thing taken up by no creature".into());
+        return back(c, 0, 8);
+    }
+    o_007f3ff7(c)
+}
+
+/// Message 11h, about a creature in the level, which the original takes to be there.
+#[unsafe(no_mangle)]
+unsafe fn f_008c8501(c: &mut Cpu) {
+    if ON.load(Relaxed) && r32(0xcd_7f88) == 0 {
+        refused(|| "a message about a creature without a level".into());
+        return back(c, 0, 8);
+    }
+    o_008c8501(c)
+}
+
+/// A time for a part of the HUD: (part, time). The parts come only with the level.
+#[unsafe(no_mangle)]
+unsafe fn f_0073094f(c: &mut Cpu) {
+    if ON.load(Relaxed) && r32(c.esp + 4) == 0 {
+        refused(|| "a time for a HUD without parts".into());
+        return back(c, 0, 8);
+    }
+    o_0073094f(c)
+}
+
+/// Shows what somebody has written: (the message), +8 to whom, 0 to 3. Without the menus, and always for 3,
+/// in a part of the HUD, which comes only with the level.
+#[unsafe(no_mangle)]
+unsafe fn f_0071b7b5(c: &mut Cpu) {
+    let kind = r32(r32(c.esp + 4) + 8);
+    if (kind == 3 || kind < 3 && r32(0xcd_800c) == 0) && !huds(0x18) {
+        refused(|| "chat without a HUD".into());
+        return back(c, 0, 0);
+    }
+    o_0071b7b5(c)
+}
+
+/// Gives a player what a packet says about them: (player, what, flags). Flag 8 also changes a part of the
+/// HUD, which comes only with the level. The flags are a copy of their own.
+#[unsafe(no_mangle)]
+unsafe fn f_007f648f(c: &mut Cpu) {
+    let (player, flags) = (r32(c.esp + 4), r32(c.esp + 12));
+    if ON.load(Relaxed) && r32(flags) & 8 != 0 && r32(player + 0x1c88) != 0 {
+        let hud = r32(player + 0x84);
+        if hud == 0 || matches!(r32(hud + 0x2c), 1 | 2) && r32(hud + 8) == 0 {
+            refused(|| "a player's class for a HUD without parts".into());
+            w32(flags, r32(flags) & !8);
+        }
+    }
+    o_007f648f(c)
 }

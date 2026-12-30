@@ -1,5 +1,5 @@
 The Lord of the Rings: Conquest - Rust version
-Version 0.4.0, 29 December 2026
+Version 0.4.1, 30 December 2026
 
 This is a fan project. It brings the game of 2009 back to life on today's PCs,
 with matches and the campaign for two over the internet. It is free, and it is
