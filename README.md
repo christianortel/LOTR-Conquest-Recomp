@@ -55,6 +55,20 @@ Every difference from the original is listed in [Playing](docs/PLAYING.md#what-t
 > You need your own copy of The Lord of the Rings: Conquest for Windows, installed. It is not included, and we cannot help you find one.
 > **Not every copy works yet.** Only one edition has been tried, and an untouched disc copy probably does not work. The launcher looks at yours and tells you.
 
+### Will my copy work?
+
+| | |
+| --- | --- |
+| **Tested** | Windows version in English, `Conquest.exe` version 1.0.0.1, built on January 23, 2009. To check yours: right-click `Conquest.exe`, Properties, Details. |
+| **Cannot be read yet** | A `Conquest.exe` that still has its copy protection, probably most original discs. So the version number alone is not enough. |
+| **Not tried yet** | Other versions and languages |
+| **Does not work** | Xbox 360, PlayStation 3 and Nintendo DS |
+
+You do not have to guess: the launcher checks your copy first, tells you what it found, and changes nothing in your
+game folder. If it says no, please [tell us what it says](https://github.com/christianortel/conquest-recomp/issues). Every report helps to support more copies.
+
+### Start
+
 1. Download the ZIP from [Releases](https://github.com/christianortel/conquest-recomp/releases) and unpack all of it into a new folder, not into Program Files.
 2. Start `Conquest Launcher.exe`. It looks for your game; if it does not find it, show it the folder.
 3. Choose "Play alone", "Host a game" or "Join a game". Everybody who plays together needs the same version.
