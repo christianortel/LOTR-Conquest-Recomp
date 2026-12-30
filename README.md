@@ -9,6 +9,7 @@
   <img alt="Version 0.4.0" src="https://img.shields.io/badge/version-0.4.0-c9a227">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2b5797">
   <img alt="Written in Rust" src="https://img.shields.io/badge/written%20in-Rust-8a3b12">
+  <a href="https://discord.gg/FnmYZBuXJg"><img alt="Discord" src="https://img.shields.io/badge/Discord-find%20a%20match-5865F2"></a>
   <img alt="Early version" src="https://img.shields.io/badge/state-early-555555">
 </p>
 
@@ -20,6 +21,7 @@
   <a href="#features">Features</a> ·
   <a href="#pictures">Pictures</a> ·
   <a href="#play">Play</a> ·
+  <a href="https://discord.gg/FnmYZBuXJg">Discord</a> ·
   <a href="#build-it-yourself">Build it yourself</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#what-is-tested">What is tested</a>
@@ -60,6 +62,8 @@ Every difference from the original is listed in [Playing](docs/PLAYING.md#what-t
 **Windows says it protected your PC?** The programs are not signed, so Windows does not know them. Compare the
 download with the SHA-256 in the release notes, or build it yourself. If you want to start it: "More info", then "Run anyway".
 "Smart App Control" in Windows allows no exception for a single program. Do not switch your virus scanner off.
+
+**Nobody in the list?** Open a public match yourself, others can join while you play. Or look for players on our [Discord](https://discord.gg/FnmYZBuXJg).
 
 ## Public matches and your privacy
 

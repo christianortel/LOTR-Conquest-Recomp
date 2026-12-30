@@ -1,0 +1,15 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "The Lord of the Rings: Conquest",
+  "system": "PC (Windows)",
+  "type": "recomp",
+  "project": "Conquest Recompilation",
+  "status": "playable",
+  "targets": ["Windows"],
+  "approach": "Static recompilation, x86 to Rust",
+  "maintainers": [{ "name": "christianortel", "link": "https://github.com/christianortel" }],
+  "links": [{ "label": "Discord", "url": "https://discord.gg/FnmYZBuXJg" }],
+  "help": ["Reports from owners of other editions, above all original discs", "Windows 10, AMD and Intel graphics", "Players for public matches"],
+  "tags": ["online", "co-op", "ultrawide", "AI-assisted"],
+  "notes": "Early version. Single player, the campaign for two over the internet and battles with a public match list work. AI wrote much of the code. You need your own installed copy of the game, and not every edition works yet. The translated game code is not in the repository, but the finished program in the releases contains it."
+}
