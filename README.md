@@ -59,7 +59,7 @@ Every difference from the original is listed in [Playing](docs/PLAYING.md#what-t
 
 | | |
 | --- | --- |
-| **Tested** | Windows version in English, `Conquest.exe` version 1.0.0.1, built on January 23, 2009. To check yours: right-click `Conquest.exe`, Properties, Details. |
+| **Tested** | Windows version in English, `Conquest.exe` version 1.0.0.1, built on January 23, 2009. To see your version number: right-click `Conquest.exe`, Properties, Details. The launcher checks the date. |
 | **Cannot be read yet** | A `Conquest.exe` that still has its copy protection, probably most original discs. So the version number alone is not enough. |
 | **Not tried yet** | Other versions and languages |
 | **Does not work** | Xbox 360, PlayStation 3 and Nintendo DS |
