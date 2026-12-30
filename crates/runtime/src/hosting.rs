@@ -494,9 +494,9 @@ fn start(profile: &str, battle: &Battle, kept: Option<&campaign::Kept>) -> Resul
     let text = read(&file());
     let home = yes(&text, "show_home", true);
     let meet = online::server().map(|server| Meet { server, hide: yes(&text, "hide_address", false) });
-    // Only who wants it: then strangers can come in. Never into a campaign (`all && !campaign`):
-    // there one of them would take the friend's only place.
-    let all = meet.is_some() && yes(&text, "show_all", false);
+    // Never in the public list: from here nobody can be removed, and a stranger may have to be.
+    // Who wants strangers hosts in the launcher.
+    let all = false;
     let title = format!("{name}'s game");
     let game = game_of(&title, battle, levels::of(&battle.map, look_soon));
     let host = Host::start(settings, HostSettings { game, players: battle.places, at_home: home, by_hand, router: router.unwrap_or_default(), meet, public: all && !battle.is_campaign(), secret: kept.map(|k| k.secret), ..HostSettings::default() })?;

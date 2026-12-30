@@ -188,6 +188,11 @@ fn battle_box(app: &mut App, ui: &mut Ui, bottom: Option<f32>) -> f32 {
         let about = if app.settings.own.yes("hide_address", false) { "Everybody sees it and its name in the list. Strangers can join." } else { "Strangers can join and can find out your internet address." };
         let mut all = app.form.show_all;
         if setting(ui, "Show my game to everyone", about, SWITCH, |ui| switch(ui, &mut all, "Show my game to everyone").changed()) { app.show_all(all); }
+        if all {
+            let mut hide = app.settings.own.yes("hide_address", false);
+            rule(ui);
+            if setting(ui, "Hide my address from guests", "Everything goes through the server. This can be a little slower.", SWITCH, |ui| switch(ui, &mut hide, "Hide my address from guests").changed()) { app.keep("hide_address", if hide { "yes" } else { "no" }); }
+        }
     }
     let from = ui.cursor().top();
     if let Some(b) = bottom { down_to(ui, b, 58.0); }
@@ -658,7 +663,7 @@ fn public_games(app: &mut App, ui: &mut Ui, bottom: Option<f32>) {
             const MOST: usize = 40;
             let mut after = vec![];
             if all.len() > MOST { after.push(format!("And {} more, with fewer players or no free places.", all.len() - MOST)); }
-            after.push("You do not know these players. The host can find out your internet address when you join.".into());
+            after.push("You do not know these players. The host can find out your internet address, and the network code of the game is from 2009: we closed the holes we found, but somebody malicious may still crash your game, and we cannot rule out worse. If that worries you, play by invite with people you know.".into());
             games(app, ui, "public", &all[..all.len().min(MOST)], false, bottom, &after);
         }
     }

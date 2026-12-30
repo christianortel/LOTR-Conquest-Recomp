@@ -17,13 +17,15 @@ Never give your folder "user" to anybody. It holds your saved games and your set
 ## The first start
 
 1. If you got a ZIP file, unpack all of it into a new folder.
-2. Start "Conquest Launcher.exe". Windows may say that it does not know the program. If you trust the person who gave it to you, choose "More info", then "Run anyway".
+2. Start "Conquest Launcher.exe". Windows may say that it does not know the program. If you got it from the project's page, github.com/christianortel/conquest-recomp, and want to start it, choose "More info", then "Run anyway".
 3. The launcher looks for your game. If it does not find it, choose the folder yourself. It is the one with "Conquest.exe" in it.
 4. Type the name your friends will see.
 
 ## Playing alone
 
 Press "Play". The game starts and shows its opening films first. You may close the launcher while you play alone.
+
+While the launcher is open it plays music from your own copy of the game. It stops when you play. To make it quieter or turn it off: Settings, Sound and language, "Music in the launcher".
 
 On a very wide screen you can have black borders at the sides instead of a very wide picture: Settings, Display, "Black borders at the sides".
 
@@ -58,6 +60,20 @@ If your game closes or crashes, press "Back into the battle" in the launcher. If
 
 **In the same home** you do not need an invite. The host switches on "Show to my home network" before creating the game. You then find the game on the page "Join a game" and ask to join. The host presses "Let in".
 
+## Public games
+
+"Join a game" also lists the public games of everybody. Pick one and press "Join". To let everybody find your own battle, switch on "Show my game to everyone" when you host. A campaign is never shown.
+
+**Public games connect you with strangers.** The host and the guests of a game can find out each other's internet address. As the host you can hide yours: "Hide my address from guests", below the switch. The network code of the game is from 2009. We closed the holes we found, but somebody malicious may still crash your game, and we cannot rule out worse. If that worries you, play by invite with people you know. Chat is not filtered, and there is no protection against cheating: the host's PC decides.
+
+Host public games in the launcher. Only there can you remove a player.
+
+The list is kept by the project's **meeting server**. It also leads friends with an invite to each other, and carries the game for those who cannot reach each other directly. It has to see the internet address of everybody who hosts, joins or opens the list. You can switch it off in the same place: "Use the meeting server". If it does not answer there is no list, but most invites still work.
+
+## Newer versions
+
+Once a day the launcher asks GitHub for a small text file, to see whether there is a new version. GitHub sees your internet address, as with every web page. You can switch this off in Help. The launcher never downloads or replaces a program by itself.
+
 ## When friends cannot connect
 
 Try these in this order:
@@ -71,15 +87,12 @@ Try these in this order:
 
 Some internet connections, mostly mobile ones, cannot host at all. No setting helps there. Another player has to host.
 
-If something else is wrong, choose Help, "Save a report", and read it, and attach it to a fault report at https://github.com/christianortel/conquest-recomp/issues. Your names, internet addresses and invites are taken out.
+If something else is wrong, choose Help, "Save a report", and tell about it at github.com/christianortel/conquest-recomp/issues. Read the file first: what you put there is public. Your names, internet addresses and invites are taken out.
 
 ## What is not there yet
 
-- **Playing over the internet when nobody's router lets friends in.** At least one of you needs a connection that works for hosting, or somebody runs a meeting server for you. Conquest Rust has none of its own.
-- **A list of public games for everyone.** You need an invite, or you have to be in the same home. Only if you enter the address of a meeting server in Settings do you see the public games there.
 - **Several battles in a row without a break.** After each battle the host starts the next one in the launcher.
 - **Starting a campaign for two from the launcher.** You host it inside the game: see Help, "The campaign for two".
 - **Every copy of the game.** The launcher tells you if yours cannot be used yet, and why.
-- **A word about newer versions.** The launcher does not look for them. New versions appear at https://github.com/christianortel/conquest-recomp/releases.
 
 This is a fan project. It is not connected with the makers of the game or the films.

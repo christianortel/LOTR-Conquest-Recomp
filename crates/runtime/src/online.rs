@@ -47,8 +47,12 @@ pub fn server() -> Option<String> {
         Mode::Test(_) => std::env::var("CONQUEST_ONLINE_SERVER").ok().filter(|s| of_this_pc(s)).and_then(|s| tunnel::server_name(&s)),
     }
 }
-/// The player types it once, in the launcher's settings; its file is `text`.
-fn entered(text: &str) -> Option<String> { crate::hosting::get(text, "server").and_then(tunnel::server_name).or_else(|| tunnel::server_name(tunnel::SERVER)) }
+/// The player types it once, in the launcher's settings; its file is `text`. There he can also
+/// do without any (`use_server = no`), the one that this program knows included.
+fn entered(text: &str) -> Option<String> {
+    if crate::hosting::get(text, "use_server").is_some_and(|u| u.eq_ignore_ascii_case("no")) { return None; }
+    crate::hosting::get(text, "server").and_then(tunnel::server_name).or_else(|| tunnel::server_name(tunnel::SERVER))
+}
 fn of_this_pc(server: &str) -> bool { server.trim().split(':').next().and_then(|a| a.parse::<Ipv4Addr>().ok()).is_some_and(|a| a.is_loopback()) }
 /// In a test a pretended router on this PC can be asked: `CONQUEST_ROUTER=127.0.0.9 1900 5351`,
 /// its address and its ports for UPnP and NAT-PMP. Any other address is refused.
@@ -202,9 +206,13 @@ mod tests {
         for s in ["", "meet.example.org", "192.168.1.2:2370", "127.0.0.1.example.org", "[::1]:5"] { assert!(!of_this_pc(s), "{s}"); }
         // As the launcher writes it (app/tests/journeys.rs, one_address_for_launcher_and_game).
         assert_eq!(entered("; What the launcher remembers. It can be deleted.\r\nname = Anna\r\nserver = Meet.example.org:2371\r\nshow_all = yes\r\n").as_deref(), Some("Meet.example.org:2371"));
-        // This program comes without one: then there is no list and no relay.
-        for text in ["", "name = Anna\r\n", "server =\r\n", "server = nonsense\r\n", "; server = meet.example.org\r\n"] { assert_eq!(entered(text), None, "{text:?}"); }
-        assert_eq!(tunnel::SERVER, "");
+        // Else the one that this program comes with, if there is one.
+        for text in ["", "name = Anna\r\n", "server =\r\n", "server = nonsense\r\n", "; server = meet.example.org\r\n"] { assert_eq!(entered(text), tunnel::server_name(tunnel::SERVER), "{text:?}"); }
+        assert!(tunnel::SERVER.is_empty() || tunnel::server_name(tunnel::SERVER).as_deref() == Some(tunnel::SERVER), "a clean name");
+        // It is somewhere else, so a test never asks it.
+        assert!(!of_this_pc(tunnel::SERVER));
+        for text in ["use_server = no\r\n", "server = meet.example.org\r\nuse_server = No\r\n"] { assert_eq!(entered(text), None, "{text:?}"); }
+        assert_eq!(entered("use_server = yes\r\nserver = meet.example.org\r\n").as_deref(), Some("meet.example.org"));
     }
     #[test]
     fn words() {

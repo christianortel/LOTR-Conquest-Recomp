@@ -158,7 +158,11 @@ fn controls(app: &mut App, ui: &mut Ui) {
 
 fn sound(app: &mut App, ui: &mut Ui) {
     h2(ui, "Sound and language");
-    flip(app, ui, In::Port, "sound", "Sound", "You set the volume in the game: Options, Audio.", true, ["no", "yes"]);
+    let mut now = crate::music::LOUDNESS.iter().position(|l| l.0.parse() == Ok(app.loudness())).unwrap_or(2);
+    let words = crate::music::LOUDNESS.map(|l| l.1.to_string());
+    rule(ui);
+    if setting(ui, "Music in the launcher", "From your own copy of the game. It stops when you play.", WIDE, |ui| select(ui, "Music in the launcher", &mut now, &words, ui.available_width())) { app.keep("music", crate::music::LOUDNESS[now].0); }
+    flip(app, ui, In::Port, "sound", "Sound in the game", "You set the volume in the game: Options, Audio.", true, ["no", "yes"]);
     flip(app, ui, In::Port, "background_sound", "Sound in the background", "Goes on when you switch to another window.", false, ["no", "yes"]);
     choice(app, ui, In::Port, "language", "Language", "Menus, subtitles and speech.", &[
         ("English", "English"), ("French", "French"), ("German", "German"), ("Italian", "Italian"), ("Russian", "Russian"), ("Spanish", "Spanish"),
@@ -192,12 +196,18 @@ fn network(app: &mut App, ui: &mut Ui) {
     h2(ui, "Meeting server");
     // Nobody must believe that there is one as long as there is none.
     let has = app.net.has_server();
-    dim(ui, if has { "It leads players to each other, so that nobody has to set up a router, and it keeps the list of public games." } else { "Such a server leads players to each other, so that nobody has to set up a router, and keeps a list of public games. Conquest Rust has none of its own. If you know one, type its address here." });
-    line(app, ui, "server", "Address of the server", "Ask whoever runs the server. You do not need it to join with an invite.", if tunnel::SERVER.is_empty() { "None" } else { "The usual one" }, |v| tunnel::server_name(v).is_some());
+    let mut wanted = !app.settings.own.get("use_server").eq_ignore_ascii_case("no");
+    let known = !tunnel::SERVER.is_empty();
+    dim(ui, if known { "It leads players to each other, so that nobody has to set up a router, and it keeps the list of public games. Whoever runs it can see the internet addresses of those who use it, but not what you play or write." } else if has { "It leads players to each other, so that nobody has to set up a router, and it keeps the list of public games." } else { "Such a server leads players to each other, so that nobody has to set up a router, and keeps a list of public games. Conquest Rust has none of its own. If you know one, type its address here." });
+    if known {
+        rule(ui);
+        if setting(ui, "Use the meeting server", "Without it there are no public games, and some friends may not reach you. An invite can still name its host\u{2019}s server.", SWITCH, |ui| switch(ui, &mut wanted, "Use the meeting server").changed()) { app.keep("use_server", if wanted { "yes" } else { "no" }); }
+    }
+    if wanted || !known { line(app, ui, "server", "Address of the server", "Ask whoever runs the server. You do not need it to join with an invite.", if tunnel::SERVER.is_empty() { "None" } else { "The usual one" }, |v| tunnel::server_name(v).is_some()); }
     if has {
         let mut all = app.form.show_all;
         rule(ui);
-        if setting(ui, "Show my games to everyone", "Also the battles that you host in the game itself, but never a campaign. Strangers can join.", SWITCH, |ui| switch(ui, &mut all, "Show my games to everyone").changed()) { app.show_all(all); }
+        if setting(ui, "Show my games to everyone", "Only battles that you host here: from here you can remove a player. Strangers can join and can find out your internet address.", SWITCH, |ui| switch(ui, &mut all, "Show my games to everyone").changed()) { app.show_all(all); }
         let mut hide = app.settings.own.yes("hide_address", false);
         rule(ui);
         if setting(ui, "Hide my address from guests", "When you host, everything goes through the server. This can be a little slower. It takes effect with the next game you open.", SWITCH, |ui| switch(ui, &mut hide, "Hide my address from guests").changed()) { app.keep("hide_address", if hide { "yes" } else { "no" }); }
@@ -336,7 +346,7 @@ pub fn help_with(app: &mut App, ui: &mut Ui, topic: Topic) {
             "Playing over the internet needs one host whose router lets the others in. Some do it when the launcher asks, some do not. For those who only join, any router will do.".into(),
             "So let someone else host first. That is the quickest way to find out whose connection works.".into(),
             "Look whether Windows blocks the launcher on this PC. The button below shows how.".into(),
-            "Or use a **meeting server**, if you know one: enter its address in Settings, \u{201c}Playing together\u{201d}. Then nobody has to change a router.".into(),
+            if tunnel::SERVER.is_empty() { "Or use a **meeting server**, if you know one: enter its address in Settings, \u{201c}Playing together\u{201d}. Then nobody has to change a router." } else { "Look in Settings, \u{201c}Playing together\u{201d}, whether **Use the meeting server** is on. With it hardly anybody has to change a router." }.into(),
             "If there are two routers in your home, connect this PC to the one from your internet provider.".into(),
             "If you know the settings page of your router: turn on **UPnP** there, a switch that lets games open the way by themselves. Then press \u{201c}Check again\u{201d} beside your invite.".into(),
             format!("Or forward a port there: **UDP {port}** to this PC. Then type your internet address in Settings, \u{201c}Playing together\u{201d}."),
@@ -352,7 +362,7 @@ pub fn help_with(app: &mut App, ui: &mut Ui, topic: Topic) {
             "Check the game files in Settings, \u{201c}Game files\u{201d}.".into(),
             "Install the newest driver of your graphics card.".into(),
             "Close programs that draw over games, for example recording programs.".into(),
-            "Save a report and send it to whoever gave you Conquest Rust.".into(),
+            format!("Save a report and tell about it at **{}**.", crate::PROJECT),
         ]),
         Topic::Lag => ("It stutters or players jump", vec![
             "The host\u{2019}s PC does most of the work. Let the one with the fastest connection host.".into(),
@@ -363,7 +373,7 @@ pub fn help_with(app: &mut App, ui: &mut Ui, topic: Topic) {
         ]),
     };
     let mut steps = steps;
-    if topic == Topic::InGame && app.net.has_server() { steps.push("The game\u{2019}s own list, **Join Game**, also shows the public games of your meeting server. Your battles are among them if you switch on **Show my games to everyone** in Settings, \u{201c}Playing together\u{201d}.".into()); }
+    if topic == Topic::InGame && app.net.has_server() { steps.push("The game\u{2019}s own list, **Join Game**, also shows the public games of the meeting server. To open one yourself, use **Host a game** here in the launcher.".into()); }
     read(ui, title, |ui| {
     for (n, s) in steps.iter().enumerate() { step(ui, n + 1, |ui| text(ui, s)); }
     ui.add_space(4.0);
@@ -400,7 +410,7 @@ fn about_report(app: &mut App, ui: &mut Ui) {
                 if ui.add(button("Read it")).clicked() { app.out.open(&path.display().to_string()); }
                 if ui.add(quiet("Done")).clicked() { leave_report(app); }
             });
-            dim(ui, "Send it to whoever helps you, or to the one who gave you Conquest Rust.");
+            dim(ui, &format!("Send it to whoever helps you, or tell about the fault at {}.", crate::PROJECT));
         }
         Some(Err(why)) => notice(ui, Kind::Bad, "The report could not be saved", &why, |ui| if ui.add(button("Try again")).clicked() { app.saved = None; }),
     }

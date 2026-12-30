@@ -1017,7 +1017,7 @@ fn settings_are_written_and_the_rest_stays() {
     h.run_steps(3);
     assert!(sees(&h, only));
     click(&mut h, "Sound and language");
-    h.get_by_role_and_label(Role::Switch, "Sound").click();
+    h.get_by_role_and_label(Role::Switch, "Sound in the game").click();
     h.run_steps(3);
     click(&mut h, "Language");
     click(&mut h, "German");
@@ -1233,12 +1233,14 @@ fn words_for_strangers() {
     }
 }
 
-/// Nobody runs a meeting server for everybody yet. As long as the player enters none, no page
-/// offers what needs one, and where such a server is explained it says that there is none.
+/// Without a meeting server, because the player has switched it off or the program knows none, no
+/// page offers what needs one.
 #[test]
 fn without_a_server() {
     let (mut app, w) = launcher("no-server", false);
     app.keep("firewall_told", "yes");
+    app.keep("use_server", "no");
+    let known = !tunnel::SERVER.is_empty();
     let mut h = sit_down(app);
     let look = |h: &Play, where_: &str, server: bool| {
         for t in ["ublic game", "to everyone", "to everybody", "Hide my address", "Everybody sees", "Strangers", "through the server"] {
@@ -1254,8 +1256,8 @@ fn without_a_server() {
         h.run_steps(4);
         look(&h, &format!("{page:?}"), server);
         match page {
-            Page::Settings(_) => assert!(sees(&h, "Conquest Rust has none of its own") && h.query_by_role_and_label(Role::Switch, "Show my games to everyone").is_none()),
-            Page::HelpWith(Topic::Router) => assert!(sees(&h, "if you know one") && sees(&h, "only another host or a meeting server")),
+            Page::Settings(_) => assert!(sees(&h, "Conquest Rust has none of its own") != known && h.query_by_role_and_label(Role::Switch, "Use the meeting server").is_some() == known && h.query_by_role_and_label(Role::Switch, "Show my games to everyone").is_none()),
+            Page::HelpWith(Topic::Router) => assert!(sees(&h, if known { "Use the meeting server" } else { "if you know one" }) && sees(&h, "only another host or a meeting server")),
             _ => {}
         }
     }
@@ -1294,6 +1296,15 @@ fn one_address_for_launcher_and_game() {
         h.run_steps(3);
         assert_eq!(line("show_all").unwrap(), format!("show_all = {on}"));
     }
+    // Who wants no server at all keeps the address for later. The game reads this line too.
+    if !tunnel::SERVER.is_empty() {
+        for on in ["no", "yes"] {
+            h.get_by_role_and_label(Role::Switch, "Use the meeting server").click();
+            h.run_steps(3);
+            assert_eq!((line("use_server").unwrap(), line("server").unwrap()), (format!("use_server = {on}"), "server = Meet.example.org:2371".into()));
+            assert_eq!(h.query_by_role_and_label(Role::TextInput, "Address of the server").is_some(), on == "yes");
+        }
+    }
     // It is the same switch as on the page where a battle is chosen.
     h.state_mut().app.go(Page::Host);
     h.run_steps(4);
@@ -1301,7 +1312,7 @@ fn one_address_for_launcher_and_game() {
     assert_eq!(line("show_all").unwrap(), "show_all = no");
     h.state_mut().app.go(Page::HelpWith(Topic::InGame));
     h.run_steps(4);
-    assert!(sees(&h, "public games of your meeting server"));
+    assert!(sees(&h, "public games of the meeting server"));
 }
 
 // ---- a newer version ----
@@ -1546,7 +1557,7 @@ fn looking_by_hand() {
 /// The page answers late or never: the launcher goes on, and closes at once.
 #[test]
 fn a_page_that_takes_its_time() {
-    let (app, w) = with_page("late", None);
+    let (app, w) = with_page("late-page", None);
     w.borrow_mut().file = None;
     let mut h = sit_down(app);
     assert!(w.borrow().waits.len() == 1 && !sees(&h, "Looking"));

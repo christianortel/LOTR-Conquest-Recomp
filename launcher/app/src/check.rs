@@ -160,6 +160,66 @@ fn outside(server: &str) -> String {
     out.trim_end().to_string()
 }
 
+/// Tries the meeting server as three players would: one opens a public game and hides his address,
+/// one reads the list, one joins the game from the list. So everything has to go through the server.
+/// The game is in the list for a few seconds, with a version that nobody has.
+fn meeting(server: &str, lock: Mode) -> String {
+    let start = Instant::now();
+    let side = |n: u8, name: &str| {
+        let base = if let Mode::Test(first) = lock { Settings::on_this_pc((u32::from(first) + u32::from(n) * 20).into()) } else { Settings { local: local(n), ..Settings::default() } };
+        Settings { name: name.into(), version: "test".into(), ..base }
+    };
+    let name = format!("Connection test {}", std::process::id());
+    let game = Game { name: name.clone(), map: "Moria".into(), mode: "conquest".into(), ..Default::default() };
+    let host = match Host::start(side(0, "Test host"), HostSettings { game, players: 4, ask_router: false, public: true, meet: Some(tunnel::Meet { server: server.into(), hide: true }), ..Default::default() }) {
+        Ok(h) => h,
+        Err(p) => return format!("meeting server: the host part could not start: {p}"),
+    };
+    let list = match tunnel::Public::look(side(1, "Test reader"), server) { Ok(l) => l, Err(p) => return format!("meeting server: the list could not be asked for: {p}") };
+    let mut out = String::new();
+    let found = loop {
+        if let Some(g) = list.games().into_iter().find(|g| g.game.name == name) { break Some(g); }
+        if start.elapsed() > Duration::from_secs(20) { break None; }
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    let _ = write!(out, "meeting server: {}\r\n", match list.answers() { Some(true) => "it answers", Some(false) if list.other_version() => "it needs another version", Some(false) => "NO ANSWER", None => "NO ANSWER yet" });
+    match found.map(|g| Invite::read(&g.invite)) {
+        None => { let _ = write!(out, "meeting server: the public game was NOT in the list within 20 seconds"); }
+        Some(Err(_)) => { let _ = write!(out, "meeting server: the invite from the list could not be read"); }
+        Some(Ok(invite)) => {
+            let _ = write!(out, "meeting server: the public game was in the list after {} ms; addresses of the host in it: {}\r\n", start.elapsed().as_millis(), invite.addresses.len());
+            let _ = write!(out, "meeting server: a guest from the list: {}", through(&invite, side(2, "Test guest")));
+        }
+    }
+    host.stop();
+    out
+}
+/// Joins with this invite, as it is, and stays for a moment: is it carried by the server?
+fn through(invite: &Invite, settings: Settings) -> String {
+    let start = Instant::now();
+    let guest = match Guest::look(&invite.code(), settings) { Ok(g) => g, Err(p) => return format!("could not start: {p}") };
+    let mut inside: Option<Instant> = None;
+    let result = loop {
+        match guest.state() {
+            State::Found => if let Err(p) = guest.enter() { break format!("the host answered, but entering failed: {p}"); },
+            State::In => {
+                let since = *inside.get_or_insert_with(Instant::now);
+                if since.elapsed() > Duration::from_secs(5) {
+                    let f = guest.found();
+                    break format!("WORKS: in after {} ms and still there 5 seconds later, {}, there and back {}", (since - start).as_millis(),
+                        if f.as_ref().is_some_and(|f| f.road == Some(tunnel::Road::Relayed)) { "through the server" } else { "NOT through the server" }, f.and_then(|f| f.delay).map_or("not measured".into(), |d| format!("{d} ms")));
+                }
+            }
+            State::Ended(p) => break format!("ended: {p}"),
+            _ => {}
+        }
+        if start.elapsed() > Duration::from_secs(25) { break format!("NO ANSWER within 25 seconds (last state: {:?})", guest.state()); }
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    guest.stop();
+    result
+}
+
 pub fn run(file: &Path, check_with: Option<String>) { try_out(file, check_with, lock::mode()) }
 fn try_out(file: &Path, check_with: Option<String>, lock: Mode) {
     let begin = Instant::now();
@@ -167,6 +227,12 @@ fn try_out(file: &Path, check_with: Option<String>, lock: Mode) {
     let log = lines.clone();
     let mut out = format!("Connection test of Conquest Launcher {}\r\n", crate::VERSION);
     if lock == Mode::Off { let _ = std::fs::write(file, out + "This is a test run that may not use the network (CONQUEST_ONLINE, CONQUEST_QUIET). Nothing was tried.\r\n"); return; }
+    // Only the meeting server: "meet:" and its address.
+    if let Some(server) = check_with.as_deref().and_then(|c| c.strip_prefix("meet:")) {
+        let _ = write!(out, "{}\r\n", if lock.may_ask(server) { meeting(server, lock) } else { "This test run may not ask this server.".into() });
+        let _ = std::fs::write(file, out);
+        return;
+    }
     // The router and the server for the address check are never on this PC.
     if let Some(server) = check_with.filter(|_| lock == Mode::On) { let _ = write!(out, "{}\r\n", outside(&server)); let _ = std::fs::write(file, &out); }
     let save = |out: &str| { let _ = std::fs::write(file, out); };
@@ -247,6 +313,28 @@ mod tests {
         assert!(off.contains("Nothing was tried") && off.lines().count() == 2, "{off}");
         let test = run(Mode::Test(Ipv4Addr::new(127, 82, 17, 1)));
         assert!(!test.contains("address check") && test.contains("a guest with the whole invite: WORKS") && !test.contains("not start"), "{test}");
+    }
+
+    /// With a meeting server on this PC, and without asking one somewhere else.
+    #[test]
+    fn the_meeting_server() {
+        let file = crate::tests::folder("check-meeting").join("out.txt");
+        let lock = Mode::Test(Ipv4Addr::new(127, 82, 18, 1));
+        let run = |server: &str| { try_out(&file, Some(format!("meet:{server}")), lock); std::fs::read_to_string(&file).unwrap() };
+        assert!(run("meet.example.org").contains("may not ask"));
+        let socket = std::net::UdpSocket::bind("127.82.18.100:0").unwrap();
+        let at = socket.local_addr().unwrap().to_string();
+        std::thread::spawn(move || {
+            let (mut s, start, mut b) = (meet::server::Server::default(), Instant::now(), [0u8; 2048]);
+            let _ = socket.set_read_timeout(Some(Duration::from_millis(20)));
+            loop {
+                let now = start.elapsed().as_millis() as u64;
+                if let Ok((n, from)) = socket.recv_from(&mut b) { s.packet(now, from, &b[..n], &mut |to, p| { let _ = socket.send_to(p, to); }); }
+                s.tick(now);
+            }
+        });
+        let test = run(&at);
+        assert!(test.contains("it answers") && test.contains("addresses of the host in it: 0") && test.contains("guest from the list: WORKS") && test.contains(", through the server"), "{test}");
     }
 
     #[test]

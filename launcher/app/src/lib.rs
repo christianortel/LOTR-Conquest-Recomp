@@ -14,6 +14,7 @@ pub mod ini;
 mod list;
 pub mod lock;
 pub mod maps;
+pub mod music;
 pub mod net;
 pub mod newest;
 pub mod outside;
@@ -33,6 +34,8 @@ pub mod window;
 /// from the program's description (`build.rs`).
 pub const NAME: &str = "Conquest Launcher";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// Where players tell about faults.
+pub const PROJECT: &str = "github.com/christianortel/conquest-recomp/issues";
 
 /// Makes the window look again; may be called from any thread.
 pub type Wake = std::sync::Arc<dyn Fn() + Send + Sync>;

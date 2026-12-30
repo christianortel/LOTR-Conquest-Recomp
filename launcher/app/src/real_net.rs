@@ -54,8 +54,11 @@ impl RealNet {
         let text = crate::ini::read(&self.own).unwrap_or_default();
         crate::ini::get(&text, key, crate::ini::Form::Equals).unwrap_or("").to_string()
     }
-    /// The meeting server: the player's, or the one this program comes with.
-    fn server(&self) -> Option<String> { tunnel::server_name(&self.own("server")).or_else(|| tunnel::server_name(tunnel::SERVER)).filter(|s| self.lock.may_ask(s)) }
+    /// The meeting server: the player's, or the one this program comes with. None if the player wants none.
+    fn server(&self) -> Option<String> {
+        if self.own("use_server").eq_ignore_ascii_case("no") { return None; }
+        tunnel::server_name(&self.own("server")).or_else(|| tunnel::server_name(tunnel::SERVER)).filter(|s| self.lock.may_ask(s))
+    }
     /// The same words as on a PC without a network.
     fn open(&self) -> Result<(), Trouble> { if self.offline() { Err(trouble(&tunnel::Problem::NoNetwork)) } else { Ok(()) } }
     fn named(&self, name: &str) -> tunnel::Settings { tunnel::Settings { name: name.into(), build: Some(self.checker.program()), ..self.settings.clone() } }

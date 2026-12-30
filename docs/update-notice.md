@@ -1,9 +1,8 @@
 # The word about a newer version
 
-The launcher can tell players that a newer version is out. **Today it is asleep:** there is no
-page and no server for it. It asks nobody, starts no thread for it, writes nothing down, and no
-page of the launcher has a word about it. The finished program does not even contain the part
-of Windows that could ask (WinHTTP); the test `on_a_hidden_desktop` checks that.
+The launcher can tell players that a newer version is out. **Awake since version 0.4.0:** it asks
+GitHub for `newest.txt` of the newest release. So `newest.txt` has to be attached to **every**
+release. Without the two addresses in `newest.rs` it is asleep and asks nobody.
 
 It only tells. It never downloads or replaces a program.
 

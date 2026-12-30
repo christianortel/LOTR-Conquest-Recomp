@@ -78,6 +78,13 @@ pub type Shared = Rc<RefCell<World>>;
 
 pub fn folder(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("conquest-launcher-pages-{}-{name}", std::process::id()));
+    // Two tests with one folder would delete each other's files, only now and then.
+    static TAKEN: std::sync::Mutex<Vec<(PathBuf, std::thread::ThreadId)>> = std::sync::Mutex::new(Vec::new());
+    let mut taken = TAKEN.lock().unwrap_or_else(|e| e.into_inner());
+    let me = std::thread::current().id();
+    assert!(!taken.iter().any(|t| t.0 == d && t.1 != me), "another test uses the folder {name:?}");
+    taken.push((d.clone(), me));
+    drop(taken);
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(d.join("user")).unwrap();
     d

@@ -47,8 +47,9 @@ impl Mode {
             Self::Test(_) => server.trim().split(':').next().and_then(|a| a.parse::<Ipv4Addr>().ok()).is_some_and(|a| a.is_loopback()),
         }
     }
-    /// Whether a web page may be asked for a newer version (`newest.rs`).
-    pub fn may_look(self) -> bool { self == Self::On }
+    /// Whether a web page may be asked for a newer version (`newest.rs`). Not when another launcher
+    /// (RecompLauncher sets this) keeps the program up to date.
+    pub fn may_look(self) -> bool { self == Self::On && std::env::var_os("RECOMPLAUNCHER").is_none() }
     /// The text of the clipboard is this file in a test: that of the PC belongs to
     /// whoever uses it. None: the real clipboard. `user`: the launcher's folder for its files.
     pub fn clipboard(self, user: &Path) -> Option<PathBuf> { (self != Self::On).then(|| user.join("clipboard.txt")) }

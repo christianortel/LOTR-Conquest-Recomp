@@ -8,7 +8,7 @@ use crate::net::*;
 use crate::newest::{self, News, Version};
 use crate::outside::{Look, Outside};
 use crate::settings::{NAME, Settings, clean_name};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -269,6 +269,15 @@ impl App {
     }
 
     pub fn name(&self) -> String { clean_name(self.settings.own.get("name"), NAME) }
+    /// The folder with the music, as long as no game is open: it has music of its own.
+    pub fn music(&self) -> Option<&Path> {
+        let game = self.files.as_ref().filter(|_| self.started.is_none())?;
+        Some(&game.folder)
+    }
+    /// In percent, as chosen in the settings.
+    pub fn loudness(&self) -> f64 {
+        self.settings.own.number("music").unwrap_or_else(|| crate::music::USUAL.parse().unwrap_or(0.0))
+    }
     pub fn keep(&mut self, key: &str, value: &str) {
         self.not_saved = !self.settings.own.set(key, value);
     }

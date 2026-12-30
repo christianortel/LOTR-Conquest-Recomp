@@ -1,5 +1,5 @@
 The Lord of the Rings: Conquest - Rust version
-Version 0.3.2, 28 December 2026
+Version 0.4.0, 29 December 2026
 
 This is a fan project. It brings the game of 2009 back to life on today's PCs,
 with matches and the campaign for two over the internet. It is free, and it is
@@ -19,13 +19,14 @@ THE FIRST START
    version, close it and copy the new files over those in its folder. Your
    settings and your progress stay.
 2. Start "Conquest Launcher.exe". Windows may say that it protected your PC,
-   because the program is not signed. If you got it from the address below,
-   choose "More info", then "Run anyway".
+   because it does not know the program: it is not signed. If you got it from
+   github.com/christianortel/conquest-recomp and want to start it, choose "More
+   info", then "Run anyway". "Smart App Control" in Windows allows no exception.
 3. The launcher looks for your game. If it does not find it, show it the
    folder. Then type the name that the others will see.
 If your virus scanner blocks or removes one of the programs, look at the
 message there. We cannot tell you how it decides. Do not turn it off. If you
-are not sure, do not use the program and ask at the address below.
+are not sure, do not use the program and ask on the page named at the end.
 
 PLAY ALONE
 "Play alone" starts the game with its own menus, as in 2009. If it asks for a
@@ -41,6 +42,25 @@ join you. Leave the launcher open while you play.
 JOIN A FRIEND
 Copy the whole message with the invite. Choose "Join a game", "Paste", "Join".
 Your game starts by itself. Leave the launcher open while you play.
+
+PUBLIC GAMES
+Nobody has to send you an invite for these. Choose "Join a game": the public
+games are listed there, and in the game's own list (Multiplayer, Online Game,
+Join Game). To let everybody find your battle, switch on "Show my game to
+everyone" when you host. It is off until you do. A campaign is never shown.
+Host public games in the launcher: only there can you remove a player.
+PUBLIC GAMES CONNECT YOU WITH STRANGERS. The host and the guests of a game can
+find out each other's internet address; as the host you can hide yours. The
+network code of the game is from 2009. We closed the holes we found, but
+somebody malicious may still crash your game, and we cannot rule out worse. If
+that worries you, play by invite with people you know. Chat is not filtered,
+and there is no protection against cheating: the host's PC decides.
+Good to know: this uses the project's meeting server. It leads players to each
+other, also when you play with an invite, and carries the game for those who
+cannot reach each other directly. It has to see your internet address for that.
+You can do without it: in the launcher choose Settings, "Playing together",
+"Use the meeting server". If it does not answer, there is no list, but most
+invites still work.
 
 THE CAMPAIGN FOR TWO
 The host starts it in the game itself:
@@ -61,6 +81,10 @@ Good to know:
   the game and delete the file "campaign.ini" in the folder "user".
 - The same player should host every time: the progress is kept there.
 You can host battles in the game, too: choose Instant Action instead.
+
+MUSIC
+The launcher plays music from your own copy of the game. To make it quieter or
+turn it off: Settings, "Sound and language".
 
 VERY WIDE SCREENS
 If you like black borders at the sides better than a very wide picture: in the
@@ -83,14 +107,11 @@ IF IT DOES NOT WORK
   host can also choose 25 in Settings, Display, "Frame rate of matches you
   host".
 - Anything else: Help in the launcher. "Save a report" there writes a file for
-  a fault report at the address below. It stays on your PC until you send it.
-
-New versions, the source and fault reports:
-https://github.com/christianortel/conquest-recomp
+  the project: github.com/christianortel/conquest-recomp/issues. It stays on your
+  PC until you send it. Look through it first: what you put there is public.
 
 This is an early version, and you may find faults. Two players have finished a
-campaign mission over the internet with an earlier version, 0.2.1. Send
-invites only to people you know: those you play with can find out your internet
-address.
+battles and campaign missions over the internet with earlier versions. Those
+you play with can find out your internet address, so think about whom you invite.
 The free software in both programs is named in "Launcher licences.txt": keep
 that file with them.

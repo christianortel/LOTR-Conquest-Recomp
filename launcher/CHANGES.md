@@ -170,3 +170,10 @@ Laid together: the meeting server and 0.2.1 in one state (above, `merged` 364899
 - A battlefield whose files are there but have another size (another edition, or half copied) is no longer called missing: it says that the files are different, and with an invite the player decides (`Report::no_level`, `App::other_files`). Missing or empty files still block, and so does hosting.
 - The pictures of the pages are also made for a screen of 1280 x 720 (`tests/pictures.rs`).
 - `SAME_GAME` is empty: the game has a new fingerprint and plays only with 0.3.2.
+
+## 2026-12-29, version 0.4.0
+
+- Music in the launcher (`app/src/music.rs`): 17 long pieces, plain samples in the player's own `Audio/sound.pck`, one after another; setting "Music in the launcher" (`music` in `launcher.ini`, percent). Silent in tests, while minimised and while a game is open. The switch "Sound" is now "Sound in the game".
+- The meeting server is known to the program: public games, and a way through it for those who cannot reach each other. Off switch "Use the meeting server" (`use_server = no` in `launcher.ini`, read by the game too).
+- The game's own list shows only public games of the same version, and says once that their hosts are strangers.
+- `SAME_GAME` stays empty: new fingerprint.

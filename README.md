@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.3.2" src="https://img.shields.io/badge/version-0.3.2-c9a227">
+  <img alt="Version 0.4.0" src="https://img.shields.io/badge/version-0.4.0-c9a227">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2b5797">
   <img alt="Written in Rust" src="https://img.shields.io/badge/written%20in-Rust-8a3b12">
   <img alt="Early version" src="https://img.shields.io/badge/state-early-555555">
@@ -27,9 +27,10 @@
 
 ## Features
 
-- **Play online again.** Host a battle, send the invite, play. No account needed.
+- **Public matches.** Pick a match from the list and join, or open your own for everybody. No account needed.
+- **Play with friends.** Host a battle, send the invite, play.
 - **The campaign for two** over the internet.
-- **A launcher** that finds your game, shows the battlefields and helps when something does not work.
+- **A launcher** that finds your game, shows the battlefields, plays the music from your copy of the game and helps when something does not work.
 - **Today's screens:** ultrawide up to 32:9, high frame rates, sharper shadows, distant objects stay visible longer.
 - **The game you remember:** damage, speeds and the soldiers' decisions are meant to stay as in 2009.
 
@@ -57,11 +58,27 @@ Every difference from the original is listed in [Playing](docs/PLAYING.md#what-t
 3. Choose "Play alone", "Host a game" or "Join a game". Everybody who plays together needs the same version.
 
 **Windows says it protected your PC?** The programs are not signed, so Windows does not know them. Compare the
-download with the SHA-256 in the release notes, or build it yourself. Do not switch your virus scanner off.
+download with the SHA-256 in the release notes, or build it yourself. If you want to start it: "More info", then "Run anyway".
+"Smart App Control" in Windows allows no exception for a single program. Do not switch your virus scanner off.
 
-**Your internet address:** players connect directly to each other, so those you play with can find out yours.
-Send invites only to people you know. When you host, the launcher asks
-your router to open a port while you play. No server of ours is involved, and there is no public list of games yet.
+## Public matches and your privacy
+
+> [!WARNING]
+> **Public matches connect you with strangers.** The network code of the game is from 2009. We closed the holes we
+> found, but somebody malicious may still crash your game, and we cannot rule out worse. If that worries you, play
+> by invite with people you know. There is no protection against cheating: the host's PC decides. Chat is not filtered.
+
+- **Other players:** those you play with can find out your internet address. As the host you can hide yours:
+  Settings, "Playing together", "Hide my address from guests". When you host, the launcher asks your router to open a port while you play.
+- **Your matches are private** until you switch on "Show my game to everyone". The campaign is never listed.
+- **Our small server** keeps the list, leads players to each other and carries the game for those who cannot reach
+  each other directly. It sees your internet address and who plays with whom, not what you play or write. It
+  forgets you when you disconnect and stores no list of players. It runs at Oracle Cloud in the USA; its name
+  is kept at DuckDNS. You can do without it: Settings, "Use the meeting server".
+- **GitHub** is asked once a day whether there is a new version. You can switch this off in Help.
+
+**House rules for public matches:** no slurs, no harassment, no cheats. The host may remove anybody. Names of
+matches that break this are taken out of the list. Tell us about them in the [issues](https://github.com/christianortel/conquest-recomp/issues).
 
 **Something went wrong?** In the launcher choose Help, "Save a report", read it, and [open an issue](https://github.com/christianortel/conquest-recomp/issues/new/choose).
 
@@ -98,10 +115,10 @@ The game's program, its data and the code translated from it are not in this rep
 | Works in our tests | Not tested yet |
 | --- | --- |
 | Single player, films and menus | Windows 10 |
-| Matches with up to three players, on one PC | AMD and Intel graphics |
+| Public list and joining through our server, over the internet | AMD and Intel graphics |
 | The campaign for two, on one PC | A real controller |
-| One campaign mission between two homes (version 0.2.1) | An original disc, other languages |
-| 12,583 instruction cases compared with a real CPU, without a difference | More than two homes |
+| Two players in two homes, over the internet (version 0.3.2) | An original disc, other languages |
+| 12,583 instruction cases compared with a real CPU, without a difference | Full matches with 16 players |
 
 What is new: [version history](launcher/CHANGES.md).
 

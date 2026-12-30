@@ -14,6 +14,13 @@ works as before. You need it when friends cannot join, or when you want the publ
 - One open **UDP** port: **2370**. Nothing else: no database, no web page, no domain name.
 - Place it near most of the players: for the eastern USA that is the US East Coast.
 
+## Setting it up in one step
+
+`bash crates/meet/server/send.sh ubuntu@ADDRESS [KEY FILE]` on this PC sends the source to a new
+Ubuntu server and installs it there (`setup.sh`): the program, its service, the port in the
+server's own firewall. The company's firewall on its web page has to let UDP port 2370 through
+as well. The same command brings a newer version. The steps by hand are below.
+
 ## Setting it up on a rented Linux server
 
 Not yet tried on a real Linux server: only the Windows program was built and tested.
@@ -111,8 +118,8 @@ publish what it prints.
   others that have the same one, so everybody needs the new version. Raise the version number first (BUILD.md, 7): the public
   list tells only by the number which games fit. A name
   (`meet.example.org`) is better than a number: you can move the server later without a new
-  version. It is empty in this build: without an address there is no list and no way through a
-  server.
+  version. If it is empty there is no list and no way
+  through a server. A player can do without it: Settings, "Use the meeting server".
 
 Restarting or updating the server is harmless: tested on this PC, a match that went
 through the server stood still for about a second and went on; when the server was away for
@@ -215,3 +222,11 @@ Not solved: somebody with addresses in many different networks can still fill th
 the public list. Then block these networks, or wait; players who are connected directly play on.
 Somebody who may send in the name of other addresses can make it slow for one chosen player to
 connect; it takes more than 2000 packets a second.
+
+## The project's own server
+
+Since version 0.4.0 `SERVER` is `conquest-recomp.duckdns.org`, a free name at duckdns.org. It leads to a free
+server at Oracle (Ashburn). To move the server: install it elsewhere (`send.sh`), change the address at
+duckdns.org, then stop the old one. Launchers look the name up again after 30 seconds of silence. Oracle may
+take back a free server that is hardly used for seven days. To try it out:
+`"Conquest Launcher.exe" --connection-test out.txt meet:conquest-recomp.duckdns.org`.

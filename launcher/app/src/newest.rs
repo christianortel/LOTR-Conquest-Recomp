@@ -6,9 +6,9 @@
 /// The small text file that names the newest version. As long as this or `PAGE` is
 /// empty the launcher is asleep: it asks nobody, starts no thread for it and says no
 /// word about it.
-pub const FILE: &str = "";
+pub const FILE: &str = "https://github.com/christianortel/conquest-recomp/releases/latest/download/newest.txt";
 /// The page that "Get it" opens in the browser.
-pub const PAGE: &str = "";
+pub const PAGE: &str = "https://github.com/christianortel/conquest-recomp/releases/latest";
 
 pub const AWAKE: bool = !FILE.is_empty() && !PAGE.is_empty();
 /// Largest file that is read.

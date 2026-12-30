@@ -3,7 +3,7 @@
 //! graphics driver and looks the same on every PC.
 
 use crate::app::App;
-use crate::{NAME, Wake, art, lock, pages, soft, theme};
+use crate::{NAME, Wake, art, lock, music, pages, soft, theme};
 use egui::ViewportId;
 use egui_winit::accesskit_winit;
 use softbuffer::Surface;
@@ -45,7 +45,9 @@ pub fn run(make: impl FnOnce(Wake) -> App, trial: Option<Trial>) -> Result<(), S
     let waker = proxy.clone();
     let app = make(Arc::new(move || { let _ = waker.send_event(Event::Wake); }));
     let clipboard = lock::mode().clipboard(&app.out.home().join("user"));
-    let mut shell = Shell { app, clipboard, proxy, shown: None, trial, start: Instant::now(), next: None, slowest: Duration::ZERO, page: (String::new(), Instant::now()), error: None };
+    // Tests are silent.
+    let music = (trial.is_none() && clipboard.is_none()).then(music::Player::new);
+    let mut shell = Shell { app, music, clipboard, proxy, shown: None, trial, start: Instant::now(), next: None, slowest: Duration::ZERO, page: (String::new(), Instant::now()), error: None };
     events.run_app(&mut shell).map_err(|e| e.to_string())?;
     // The router and the game still get their goodbye; nobody has to watch that.
     if let Some(s) = &shell.shown { s.window.set_visible(false); }
@@ -54,6 +56,7 @@ pub fn run(make: impl FnOnce(Wake) -> App, trial: Option<Trial>) -> Result<(), S
 
 struct Shell {
     app: App,
+    music: Option<music::Player>,
     /// In a locked run the clipboard is this file.
     clipboard: Option<PathBuf>,
     proxy: EventLoopProxy<Event>,
@@ -209,6 +212,10 @@ impl ApplicationHandler<Event> for Shell {
     }
 
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+        if let Some(m) = &mut self.music {
+            let hidden = self.shown.as_ref().is_none_or(|s| s.window.is_minimized() == Some(true));
+            m.wish(self.app.music().filter(|_| !hidden), self.app.loudness());
+        }
         // Once a second something may have changed while others are connected.
         let mut next = self.next;
         if self.app.watching() || self.trial.is_some() {

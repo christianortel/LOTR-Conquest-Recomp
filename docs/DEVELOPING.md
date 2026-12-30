@@ -29,7 +29,7 @@ from (`CONQUEST-BUILD` in the program) is compared before anybody gets in.
 ## Kept off on purpose
 
 The makers' own servers (they are gone), registry writes, `1911.dll`, and file
-changes outside `user/`. No meeting server is set, so there is no public list.
+changes outside `user/`.
 
 ## Work on it
 

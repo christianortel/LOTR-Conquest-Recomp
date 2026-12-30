@@ -10,9 +10,9 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 
-/// The server as long as the player enters none. Empty: there is none yet, and
-/// everything works without. "meet.example.org" or "203.0.113.7:2370".
-pub const SERVER: &str = "";
+/// The server as long as the player enters none (`use_server = no` in launcher.ini: none at all).
+/// Empty: there is none, and everything works without. A name, so that it can move. "meet.example.org" or "203.0.113.7:2370".
+pub const SERVER: &str = "conquest-recomp.duckdns.org";
 
 pub fn by_server(channel: u32) -> SocketAddr { (Ipv6Addr::new(0x100, 0, (channel >> 16) as u16, channel as u16, 0, 0, 0, 1), 1).into() }
 pub fn channel(a: SocketAddr) -> Option<u32> {

@@ -62,7 +62,9 @@ fn about_files(app: &mut App, ui: &mut Ui) {
             });
         }
         v => {
-            h1(ui, "Some game files are missing");
+            // Everything is there, only other: a half-copied file looks the same, so both are said.
+            let other = r.needed.iter().chain(&r.levels).all(|f| matches!(f.1, Fault::Size { is: 1.., .. })) && !(r.needed.is_empty() && r.levels.is_empty());
+            h1(ui, if other { "Some game files are different" } else { "Some game files are missing" });
             dim(ui, &format!("In {}", r.folder.display()));
             group(ui, |ui| {
                 say(ui, Kind::Ok, |ui| text(ui, "Game program"));
@@ -72,9 +74,11 @@ fn about_files(app: &mut App, ui: &mut Ui) {
                 let lacks = r.directx.join(", ");
                 say(ui, if lacks.is_empty() { Kind::Ok } else { Kind::Bad }, |ui| { text(ui, "DirectX 9 files from Microsoft"); if !lacks.is_empty() { small(ui, &format!("{lacks} is not on this PC")); } });
             });
-            text(ui, "Usually the installation was interrupted or the drive was full. Install the game again, then press \u{201c}Check again\u{201d}.");
+            if other { text(ui, &format!("Either this is another edition or language of the game, which nobody has tried yet, or the installation was interrupted. If installing again does not help, save a report and tell about it at **{}**.", crate::PROJECT)); }
+            else { text(ui, "Usually the installation was interrupted or the drive was full. Install the game again, then press \u{201c}Check again\u{201d}."); }
             row(ui, |ui| {
                 if ui.add(main("Check again")).clicked() { app.check_again(); }
+                if other && ui.add(button("Save a report")).clicked() { app.go(Page::Report); }
                 if ui.add(button("Open the folder")).clicked() { app.out.open(&r.folder.display().to_string()); }
                 if ui.add(button("Choose another folder")).clicked() { app.choose_folder(); }
                 if v == Verdict::Incomplete && app.accepted(&r) { if ui.add(quiet("Back")).clicked() { app.go(Page::Settings(Section::Files)); } }
@@ -135,7 +139,7 @@ fn unusable(app: &mut App, ui: &mut Ui, r: &Report) {
     text(ui, &m.found(&r.folder.display().to_string(), known_time(&m.file)));
     text(ui, m.meaning());
     if fine {
-        text(ui, "If you like, save a report and send it to whoever gave you Conquest Rust. It may help to support your copy later.");
+        text(ui, &format!("If you like, save a report and tell about it at **{}**. It may help to support your copy later.", crate::PROJECT));
         // Checking the same file again would never help here.
         return row(ui, |ui| {
             if ui.add(main("Save a report")).clicked() { app.go(Page::Report); }
@@ -365,7 +369,7 @@ pub fn troubles(app: &mut App, ui: &mut Ui) {
     match app.last_end.clone() {
         Some(End::Crashed(cause)) => {
             let why = match cause {
-                Cause::Unknown => "Your saved games are safe. If it happens again, save a report and send it to whoever gave you Conquest Rust.".to_string(),
+                Cause::Unknown => format!("Your saved games are safe. If it happens again, save a report and tell about it at {}.", crate::PROJECT),
                 Cause::Graphics => "The graphics card stopped drawing. Often a newer driver for it helps. Your saved games are safe.".into(),
                 Cause::Files(ref f) => format!("A file of the game is damaged: {}. Install the game again. Your saved games are safe.", f.replace('/', "\\")),
             };

@@ -130,6 +130,8 @@ fn why(p: &Problem) -> &'static str {
 /// The same for the public games, which are missing then. Nothing is said if there is no server.
 fn no_public(p: &tunnel::Public) -> Option<&'static str> { (p.answers() == Some(false)).then(|| if p.other_version() { LIST_VERSION } else { LIST_SILENT }) }
 const LIST_VERSION: &str = "No public games: the meeting server needs another version of Conquest Rust.";
+/// Told once, as in the launcher, before he picks one.
+const STRANGERS: &str = "Public games are listed too. They are open to strangers: read about the risk in the launcher, Join a game.";
 const LIST_SILENT: &str = "No public games: the meeting server does not answer. Invites may still work.";
 
 /// Why this PC has left a game by itself. The game only sees that its connection is lost: its box
@@ -188,7 +190,7 @@ struct List { games: Games, settings: Settings, public: Option<tunnel::Public>, 
 /// damaged one that the player has been told about (only its hash), and those that led to a match at first:
 /// for a campaign that follows it the host has another one.
 #[derive(Default)]
-struct Memory { good: Vec<String>, over: Vec<String>, spoiled: u64, matches: Vec<String>, campaigns: Vec<Campaign>, /** What he has read of the public list that is not there: once is enough. */ no_public: Option<&'static str> }
+struct Memory { good: Vec<String>, over: Vec<String>, spoiled: u64, matches: Vec<String>, campaigns: Vec<Campaign>, /** What he has read of the public list that is not there: once is enough. */ no_public: Option<&'static str>, /** He knows that the hosts of public games are strangers. */ strangers: bool }
 /// A campaign for two that was open: its invite works on when the host opens it again
 /// (`campaign`). Its place in the list, and when it was looked for last.
 struct Campaign { code: String, address: Ipv4Addr, tried: Instant, tries: u32 }
@@ -298,8 +300,8 @@ impl List {
     }
     fn look(&mut self, m: &mut Memory) {
         if self.open {
-            // Those with the same version and free places come first.
-            let mut all: Vec<Public> = self.public.iter().flat_map(|p| p.games()).map(|g| (g.game, g.players, g.places, g.invite)).collect();
+            // Those with free places come first. Another version could not be joined.
+            let mut all: Vec<Public> = self.public.iter().flat_map(|p| p.games()).filter(|g| g.version == self.settings.version).map(|g| (g.game, g.players, g.places, g.invite)).collect();
             all.extend(pretended());
             all.truncate(OF_PUBLIC);
             self.games.public(&all);
@@ -309,6 +311,7 @@ impl List {
                 m.no_public = Some(line);
                 log(format!("joining: no public list: the server {}", if line == LIST_VERSION { "is of another version" } else { "does not answer" }));
             }
+            if !m.strangers && !all.is_empty() && self.pick.is_none() { m.strangers = board(|b| { let free = b.answer.is_none() && b.message.is_none(); if free { b.message = Some(STRANGERS); } free }); }
             // He has gone to his friend's message and come back.
             if clipboard::changed() { self.follow(m, Why::Copied); }
             // The host may have opened his campaign again.

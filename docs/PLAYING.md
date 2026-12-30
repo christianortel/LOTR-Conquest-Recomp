@@ -36,7 +36,7 @@ the "DirectX End-User Runtimes (June 2010)"); without it a message says so.
 | Graphics driver restarts | freezes or crashes | waits up to 10 seconds for it, then stops with a message |
 | Starting again right after closing | "Another copy of the game is already running" for some seconds at times | starts; the message comes only while a copy's window is open |
 | Matches over the network | 25 steps per second | up to the host's screen rate (144); soldiers' decisions, damage and speeds stay as they were; `match_rate = 25` gives the old rate |
-| Finding each other | the makers' servers, switched off long ago | invites, games in the home network, and a meeting server if somebody runs one |
+| Finding each other | the makers' servers, switched off long ago | invites, games in the home network, and a list of public matches kept by a small meeting server |
 | More than about 150 soldiers alive | a list overruns, the game may crash | the list is longer |
 | Closing the window while a level loads | waits for the level | ends after 5 seconds at the latest |
 | Sound that cannot start | ends in a crash | the game runs without sound |
