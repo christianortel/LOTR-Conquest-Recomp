@@ -1,0 +1,6 @@
+{
+  "title": "The Lord of the Rings: Conquest (Conquest Recompilation)",
+  "description": "The 2009 PC game as a native Windows program, statically recompiled to Rust. Play the campaign alone or with a friend over the internet, and find battles in a public match list. With its own launcher, support for ultrawide screens and high frame rates. The way the game plays stays as it was in 2009. Early version. AI wrote much of the code.",
+  "install_notes": "You need your own installed Windows copy of The Lord of the Rings: Conquest; not every edition works yet. Unpack the whole ZIP into a new folder, not into Program Files. Start Conquest Launcher.exe. If it does not find your game, show it the folder.",
+  "discord": "https://discord.gg/FnmYZBuXJg"
+}
