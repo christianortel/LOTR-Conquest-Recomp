@@ -9,7 +9,7 @@ out="$top/Release $v"; name="Conquest Recompilation $v"; zip="Conquest-Recompila
 [ -f "$out/Release notes.md" ] && [ -f "$out/newest.txt" ] || { echo "no notes or newest.txt in $out"; exit 1; }
 grep -q "^version $v" "$out/newest.txt" && grep -q "Version $v" "$here/for-players/READ ME FIRST.txt"
 w="$(mktemp -d)"; mkdir "$w/$name"
-cp "$from/Conquest Launcher.exe" "$from/Conquest Rust.exe" "$here/for-players/"*.txt "$w/$name/"
+cp "$from/Conquest Launcher.exe" "$from/Conquest Rust.exe" "$here/for-players/"*.txt "$here/for-players/recomplauncher.json" "$w/$name/"
 sed -i "s/\r*$/\r/" "$w/$name/"*.txt # line ends of Windows
 rm -f "$out/$zip"
 # tar.exe of Windows: it writes a ZIP when the name ends in .zip

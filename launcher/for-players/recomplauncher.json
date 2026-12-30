@@ -1,0 +1,10 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Conquest Recompilation",
+  "repo": "christianortel/LOTR-Conquest-Recomp",
+  "start": {
+    "program": ["Conquest Launcher.exe"],
+    "opens": "launcher"
+  }
+}
