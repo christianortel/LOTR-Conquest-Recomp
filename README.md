@@ -53,11 +53,12 @@ Every difference from the original is listed in [Playing](docs/PLAYING.md#what-t
 
 **The launcher**
 
-| | | |
-| :---: | :---: | :---: |
-| <img src="docs/images/launcher-home.jpg" alt="The launcher's first page"><br>**First page** | <img src="docs/images/launcher-host.jpg" alt="Choosing a battlefield"><br>**Choose a battlefield** | <img src="docs/images/launcher-hosted-friends.jpg" alt="The waiting room with an invite"><br>**Invite your friends** |
+| | |
+| :---: | :---: |
+| <img src="docs/images/launcher-home.jpg" alt="The launcher's first page"><br>**First page** | <img src="docs/images/launcher-join.jpg" alt="The list of public games"><br>**Join a public match** |
+| <img src="docs/images/launcher-host.jpg" alt="Choosing a battlefield"><br>**Choose a battlefield** | <img src="docs/images/launcher-hosted-friends.jpg" alt="The waiting room with an invite"><br>**Invite your friends** |
 
-<sub>The battles were captured in version 0.4.1 with test players. The names and the invite in these pictures are made up. The game's artwork belongs to its owners.</sub>
+<sub>The battles were captured in version 0.4.1 with test players. The names, the public games and the invite in these pictures are made up. The game's artwork belongs to its owners.</sub>
 
 ## Play
 
