@@ -1,7 +1,7 @@
 {
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
-  "name": "Conquest Recompilation",
+  "name": "The Lord of the Rings: Conquest Recompilation",
   "repo": "christianortel/LOTR-Conquest-Recomp",
   "start": {
     "program": ["Conquest Launcher.exe"],

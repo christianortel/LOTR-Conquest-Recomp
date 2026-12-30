@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/emblem.png" width="150" alt="A dark tower inside a golden ring"></p>
 
-<h1 align="center">Conquest Recompilation</h1>
+<h1 align="center">The Lord of the Rings: Conquest Recompilation</h1>
 
 <p align="center">
   <b>The Lord of the Rings: Conquest (2009, PC) as a native Rust program, with online play and co-op again.</b><br>

@@ -3,7 +3,7 @@
   "game": "The Lord of the Rings: Conquest",
   "system": "PC (Windows)",
   "type": "recomp",
-  "project": "Conquest Recompilation",
+  "project": "The Lord of the Rings: Conquest Recompilation",
   "status": "playable",
   "targets": ["Windows"],
   "approach": "Static recompilation, x86 to Rust",
