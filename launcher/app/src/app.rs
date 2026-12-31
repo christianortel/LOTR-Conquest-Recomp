@@ -8,6 +8,7 @@ use crate::net::*;
 use crate::newest::{self, News, Version};
 use crate::outside::{Look, Outside};
 use crate::settings::{NAME, Settings, clean_name};
+use crate::update::Step;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
@@ -46,6 +47,8 @@ pub enum Dialog {
     NewInvite,
     /// The map of a battlefield, large.
     Map(String),
+    /// The new version is on its way (`App::updating`).
+    Update,
 }
 
 /// The choices on the page "Host".
@@ -163,6 +166,8 @@ pub struct Newest {
     day: String,
     /// "Later" was pressed for this one. If it is needed that counts until the launcher is closed.
     later: Option<Version>,
+    /// The new version that is being fetched and put in place.
+    pub updating: Option<crate::update::Job>,
     /// What came of "Look now".
     pub looked: Option<Looked>,
 }
@@ -311,6 +316,7 @@ impl App {
         self.follow_hosting();
         self.follow_visit();
         self.follow_newest();
+        self.follow_update();
         // Who only waits for the next evening may let the PC fall asleep.
         let busy = self.hosted.is_some() || self.visited.as_ref().is_some_and(Visited::goes_on);
         if busy != self.awake { self.awake = busy; self.out.stay_awake(busy); }
@@ -741,6 +747,22 @@ impl App {
         (![self.newest.later, kept].contains(&Some(n.version))).then_some(n)
     }
     pub fn get_it(&mut self) { self.out.open(self.out.download_page()); }
+    pub fn can_update(&self) -> bool { self.out.can_update() && !self.busy() }
+    pub fn update(&mut self) {
+        if !self.can_update() || self.newest.updating.is_some() { return; }
+        self.newest.updating = Some(self.out.update());
+        self.dialog = Some(Dialog::Update);
+    }
+    /// Closes the question; not while the files are being changed.
+    pub fn stop_update(&mut self) {
+        let failed = self.newest.updating.as_ref().is_none_or(|j| matches!(j.step(), Step::Failed(_)) || j.stop());
+        if failed { self.newest.updating = None; self.dialog = None; }
+    }
+    fn follow_update(&mut self) {
+        let Some(job) = &self.newest.updating else { return };
+        // The new launcher is there and shows the first page.
+        if job.step() == Step::Done { self.quit(); }
+    }
     /// Not until the file names another one; one that is needed is told again at the next start.
     pub fn later(&mut self) {
         let Some((needed, version)) = self.known_newer().map(|n| (n.needed(), n.version)) else { return };
@@ -788,6 +810,7 @@ impl App {
     pub fn watching(&self) -> bool { self.hosted.is_some() || self.visited.is_some() || self.ending.is_some() || self.page == Page::Join || self.getting_ready() }
     /// Whether the window may close now; else the player is asked first.
     pub fn may_close(&mut self) -> bool {
+        if self.newest.updating.as_ref().is_some_and(|j| !matches!(j.step(), Step::Done | Step::Failed(_)) && !j.stop()) { return false; }
         let guest = self.visited.as_ref().is_some_and(Visited::goes_on);
         if self.hosted.is_none() && !guest { return true; }
         self.dialog = Some(Dialog::Quit);

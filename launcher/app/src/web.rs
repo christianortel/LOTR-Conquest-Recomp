@@ -1,4 +1,4 @@
-//! Reads one small file from the web with Windows' own WinHTTP: its check of certificates
+//! Reads a file from the web with Windows' own WinHTTP: its check of certificates
 //! and the proxy of this PC. The page sees the internet address of this PC and the name
 //! "Conquest Launcher", nothing else: no cookies, no log-in, no version. Only https, also
 //! wherever the page sends us on to.
@@ -15,6 +15,9 @@ use windows_sys::Win32::Networking::WinHttp::*;
 const WHOLE: Duration = Duration::from_secs(10);
 /// So long the launcher waits for an answer; then it counts as none.
 pub const PATIENCE: Duration = Duration::from_secs(12);
+/// So long a download may stand still.
+const SILENCE: Duration = Duration::from_secs(30);
+const PIECE: usize = 16 << 10;
 /// GitHub's address for the newest release sends us on twice.
 const ONWARD: usize = 5;
 /// Longest address that a page may send us on to; GitHub's have about 1000 letters.
@@ -46,9 +49,9 @@ impl Address {
 }
 /// Without https only this crate's own tests ask, and only their servers on this PC. In the
 /// player's program there is no such way (test `only_https` in tests/newest.rs).
-#[cfg(not(test))]
+#[cfg(not(any(test, feature = "try-update")))]
 fn plain(_: &str) -> Option<&str> { None }
-#[cfg(test)]
+#[cfg(any(test, feature = "try-update"))]
 fn plain(s: &str) -> Option<&str> {
     let rest = s.strip_prefix("http://")?;
     let ip: std::net::Ipv4Addr = rest.split([':', '/']).next()?.parse().ok()?;
@@ -64,7 +67,7 @@ impl Drop for Handle { fn drop(&mut self) { unsafe { WinHttpCloseHandle(self.0) 
 
 /// What WinHTTP writes to and tells from its own threads. It belongs to the request and goes
 /// with its last word, which can come after nobody waits for it any more.
-struct Line { tell: Sender<(u32, Vec<u8>)>, piece: std::cell::UnsafeCell<[u8; 1024]> }
+struct Line { tell: Sender<(u32, Vec<u8>)>, piece: std::cell::UnsafeCell<[u8; PIECE]> }
 unsafe extern "system" fn told(_: *mut c_void, line: usize, what: u32, data: *mut c_void, length: u32) {
     let line = line as *mut Line;
     if line.is_null() { return; }
@@ -74,25 +77,25 @@ unsafe extern "system" fn told(_: *mut c_void, line: usize, what: u32, data: *mu
         if what == WINHTTP_CALLBACK_STATUS_HANDLE_CLOSING { drop(Box::from_raw(line)); }
     }
 }
-struct Request { handle: Handle, line: *mut Line, told: Receiver<(u32, Vec<u8>)>, until: Instant }
+struct Request { handle: Handle, line: *mut Line, told: Receiver<(u32, Vec<u8>)>, until: std::cell::Cell<Instant> }
 impl Request {
     fn new(server: &Handle, at: &Address, until: Instant) -> Option<Self> {
-        let safe = if cfg!(test) && !at.secure { 0 } else { WINHTTP_FLAG_SECURE };
+        let safe = if cfg!(any(test, feature = "try-update")) && !at.secure { 0 } else { WINHTTP_FLAG_SECURE };
         let handle = Handle::new(unsafe { WinHttpOpenRequest(server.0, wide("GET").as_ptr(), wide(&at.path).as_ptr(), std::ptr::null(), std::ptr::null(), std::ptr::null(), safe) })?;
         // Where it is sent on to is looked at here (`Address::onward`), not by Windows.
         handle.set(WINHTTP_OPTION_DISABLE_FEATURE, WINHTTP_DISABLE_COOKIES | WINHTTP_DISABLE_AUTHENTICATION | WINHTTP_DISABLE_REDIRECTS | WINHTTP_DISABLE_KEEP_ALIVE)?;
         unsafe { WinHttpSetStatusCallback(handle.0, Some(told), WINHTTP_CALLBACK_FLAG_ALL_NOTIFICATIONS, 0) };
         let (tell, told) = channel();
-        let line = Box::into_raw(Box::new(Line { tell, piece: [0; 1024].into() }));
+        let line = Box::into_raw(Box::new(Line { tell, piece: [0; PIECE].into() }));
         // From here on `told` lets it go.
         if handle.set(WINHTTP_OPTION_CONTEXT_VALUE, line as usize).is_none() { drop(unsafe { Box::from_raw(line) }); return None; }
-        Some(Self { handle, line, told, until })
+        Some(Self { handle, line, told, until: until.into() })
     }
     /// Waits until a step is done. Nothing: it failed, or the time is up.
     fn done(&self, begun: i32, step: u32) -> Option<Vec<u8>> {
         if begun == 0 { return None; }
         loop {
-            let (what, piece) = self.told.recv_timeout(self.until.saturating_duration_since(Instant::now())).ok()?;
+            let (what, piece) = self.told.recv_timeout(self.until.get().saturating_duration_since(Instant::now())).ok()?;
             if what == step { return Some(piece); }
             if what == WINHTTP_CALLBACK_STATUS_REQUEST_ERROR { return None; }
         }
@@ -105,14 +108,19 @@ impl Request {
 
 /// The file at this address, if it comes in time and is not larger than `most`.
 pub fn get(address: &str, most: usize) -> Option<Vec<u8>> { within(WHOLE, address, most) }
-fn within(time: Duration, address: &str, most: usize) -> Option<Vec<u8>> {
-    let until = Instant::now() + time;
+fn within(time: Duration, address: &str, most: usize) -> Option<Vec<u8>> { ask_for(time, address, most, &mut |_| true, false) }
+/// A large file: it may take as long as it needs, but no step longer than `SILENCE`. `so_far`
+/// hears how much is there, and says whether to go on.
+pub fn load(address: &str, most: usize, so_far: &mut dyn FnMut(usize) -> bool) -> Option<Vec<u8>> { ask_for(SILENCE, address, most, so_far, true) }
+fn ask_for(time: Duration, address: &str, most: usize, so_far: &mut dyn FnMut(usize) -> bool, each: bool) -> Option<Vec<u8>> {
+    let mut until = Instant::now() + time;
     let mut at = Address::read(address)?;
     // Looking for a proxy may ask the home network; the tests stay on this PC.
     let proxy = if cfg!(test) { WINHTTP_ACCESS_TYPE_NO_PROXY } else { WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY };
     let session = Handle::new(unsafe { WinHttpOpen(wide(crate::NAME).as_ptr(), proxy, std::ptr::null(), std::ptr::null(), WINHTTP_FLAG_ASYNC) })?;
     for _ in 0..=ONWARD {
-        match one(&session, &at, most, until)? {
+        if each { until = Instant::now() + time; }
+        match one(&session, &at, most, until, so_far, each.then_some(time))? {
             Answer::File(all) => return Some(all),
             Answer::Onward(to) => at = at.onward(&to)?,
         }
@@ -120,7 +128,7 @@ fn within(time: Duration, address: &str, most: usize) -> Option<Vec<u8>> {
     None
 }
 enum Answer { File(Vec<u8>), Onward(String) }
-fn one(session: &Handle, at: &Address, most: usize, until: Instant) -> Option<Answer> {
+fn one(session: &Handle, at: &Address, most: usize, until: Instant, so_far: &mut dyn FnMut(usize) -> bool, each: Option<Duration>) -> Option<Answer> {
     let server = Handle::new(unsafe { WinHttpConnect(session.0, wide(&at.host).as_ptr(), at.port, 0) })?;
     let r = Request::new(&server, at, until)?;
     let line = r.line;
@@ -140,7 +148,9 @@ fn one(session: &Handle, at: &Address, most: usize, until: Instant) -> Option<An
     if length.is_some_and(|n| n as usize > most) { return None; }
     let mut all = Vec::new();
     loop {
-        let piece = r.done(unsafe { WinHttpReadData(r.handle.0, (*line).piece.get().cast(), 1024, std::ptr::null_mut()) }, WINHTTP_CALLBACK_STATUS_READ_COMPLETE)?;
+        if !so_far(all.len()) { return None; }
+        if let Some(t) = each { r.until.set(Instant::now() + t); }
+        let piece = r.done(unsafe { WinHttpReadData(r.handle.0, (*line).piece.get().cast(), PIECE as u32, std::ptr::null_mut()) }, WINHTTP_CALLBACK_STATUS_READ_COMPLETE)?;
         if piece.is_empty() { break; }
         all.extend(piece);
         if all.len() > most { return None; }
@@ -252,6 +262,31 @@ mod tests {
         assert_eq!((count("/who"), count("/round"), asked_elsewhere.lock().unwrap().len()), (1, 1 + ONWARD, 0));
         assert_eq!(from("/closed"), None);
         assert_eq!(from("/just-fits").map(|b| b.len()), Some(2048));
+    }
+    /// A download: longer than a question may take, and stopped at any time.
+    #[test]
+    fn a_large_file() {
+        let whole: Vec<u8> = (0..3_000_000u32).map(|n| (n * 7 >> 3) as u8).collect();
+        let sent = whole.clone();
+        let (there, _) = server("127.172.1.14", move |asked, to| {
+            let _ = write!(to, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", sent.len());
+            if asked.contains("/slow") { for part in sent[..60 * PIECE].chunks(PIECE) { if to.write_all(part).is_err() { return; } std::thread::sleep(Duration::from_millis(20)); } }
+            let _ = to.write_all(if asked.contains("/half") { &sent[..1_000_000] } else if asked.contains("/slow") { &sent[60 * PIECE..] } else { &sent });
+        });
+        let from = |path: &str, most: usize| { let mut seen = vec![]; let all = load(&format!("http://{there}{path}"), most, &mut |n| { seen.push(n); true }); (all, seen) };
+        for path in ["/all", "/slow"] {
+            let (all, seen) = from(path, whole.len());
+            assert!(all.as_deref() == Some(&whole[..]) && seen[0] == 0 && seen.last() == Some(&whole.len()) && seen.is_sorted(), "{path}");
+        }
+        assert_eq!((from("/all", whole.len() - 1).0, from("/half", whole.len()).0), (None, None));
+        let mut calls = 0;
+        assert_eq!(load(&format!("http://{there}/all"), whole.len(), &mut |n| { calls += 1; n < 100_000 }), None);
+        assert!(calls < 40, "{calls}");
+        // No step may take too long, but all of them together may.
+        let step = Duration::from_millis(500);
+        let begun = Instant::now();
+        assert!(ask_for(step, &format!("http://{there}/slow"), whole.len(), &mut |_| true, true).is_some() && begun.elapsed() > step);
+        assert!(ask_for(step, &format!("http://{there}/slow"), whole.len(), &mut |_| true, false).is_none());
     }
     /// A server that is not there, one that says nothing, and one that says it very slowly:
     /// with https, as the player's launcher asks, and without.

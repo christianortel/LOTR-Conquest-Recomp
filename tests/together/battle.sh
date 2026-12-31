@@ -7,6 +7,7 @@
 #   GUEST=<program> INVITE=<file>   as in journey.sh: another version or a wrong invite must end in FAIL
 #   GUESTS=Ben,Cleo                 the friends (default: Ben)
 #   MAP=Weathertop MODE=teamdm      names as in the launcher's maps.rs
+#   LINES="antialiasing = best"     more lines for conquest.ini (\n between them); LINES_Ben: only for him
 #   PLAY=30                         seconds in the battle
 #   SYNC=Anna AWAY=60               the host has vertical sync, and after PLAY seconds he minimizes his
 #                                   window for so many more, then plays on for PLAY seconds
@@ -47,7 +48,7 @@ if [ $FAILED = 0 ]; then
         window away; [ -z "${BUSY:-}" ] || window busy; sleep "$AWAY"; window back; sleep "${PLAY:-30}"
     fi
     say "the host ends it"
-    echo "$host end" > "$D/$host/do.txt"
+    echo "$host end" > "$D/do.tmp"; mv "$D/do.tmp" "$D/$host/do.txt"
 else
     say "without his friends the rest proves nothing"
     for who in $host "${guests[@]}"; do echo quit > "$D/$who/do.txt"; done

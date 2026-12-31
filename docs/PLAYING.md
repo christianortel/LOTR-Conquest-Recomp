@@ -29,7 +29,7 @@ the "DirectX End-User Runtimes (June 2010)"); without it a message says so.
 | Cut scenes' fade-in | cut short from about 60 frames per second on | runs to its end at any frame rate |
 | Turning, sprint, falling | rounded in every frame: the faster the picture, the further the player stops short of the direction; from 330 frames per second the sprint meter stands still, from 512 nobody starts to fall | the same at any frame rate |
 | Sensitivity | the main menu's slider changes only left and right | both directions, with mouse and controller |
-| Picture | shadow tiles of 1024, plain texture filter | 2048, anisotropic filter up to 16x |
+| Picture | shadow tiles of 1024, plain texture filter, no anti-aliasing | 2048 (up to 4096), anisotropic filter up to 16x; anti-aliasing if you switch it on: `antialiasing` and `shadows` in `conquest.ini`, or the launcher's Settings, Display |
 | Distant objects | fade out | at twice the distance; if a scene is too full for that, at the original's until the next level |
 | "Play as hero?" | only the left and right arrow keys answer | A (yes) and D (no) too while you are dead, and at any time the key of the class and map screen (yes) |
 | Controller buttons | cannot be changed | `controller =` in `conquest.ini` |

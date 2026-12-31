@@ -49,6 +49,7 @@ fn campaign(w: &Shared, host: &str) {
 }
 /// The page for newer versions says this.
 fn newer(a: &mut App, w: &Shared, file: Vec<u8>) { (w.borrow_mut().page, w.borrow_mut().file) = (PAGE, Some(Some(file))); a.look_now(); a.logic(); }
+fn updating(a: &mut App, w: &Shared, step: launcher::update::Step) { w.borrow_mut().updates = true; newer(a, w, news(1, 1, "Fixes a crash with many soldiers.")); a.update(); w.borrow().update.as_ref().unwrap().set(step); }
 fn files_with(a: &mut App, w: &Shared, r: launcher::files::Report) { w.borrow_mut().report = Some(Some(r)); a.search(); }
 
 fn by_server(hidden: bool) -> Reach {
@@ -96,6 +97,10 @@ const STATES: &[(&str, Make)] = &[
     ("home-newer-long", |a, w| newer(a, w, news(1, 1, &"More soldiers, better maps, ".repeat(8)))),
     ("home-newer-wide", |a, w| newer(a, w, news(1, 1, &"W".repeat(120)))),
     ("home-newer-crash", |a, w| { newer(a, w, news(1, 1, "")); a.last_end = Some(End::Crashed(Cause::Unknown)); }),
+    ("home-update", |a, w| { w.borrow_mut().updates = true; newer(a, w, news(1, 1, "Fixes a crash with many soldiers.")); }),
+    ("home-updating", |a, w| updating(a, w, launcher::update::Step::Loading(4_700_000, 13_300_000))),
+    ("home-update-placing", |a, w| updating(a, w, launcher::update::Step::Placing)),
+    ("home-update-failed", |a, w| updating(a, w, launcher::update::Step::Failed(launcher::update::Why::NoPlace))),
     ("help-newer", |a, w| { a.go(Page::Help); newer(a, w, news(1, 1, "Fixes a crash with many soldiers.")); }),
     ("help-newer-long", |a, w| { a.go(Page::Help); newer(a, w, news(1, 1, &"W".repeat(120))); }),
     ("help-newest", |a, w| { a.go(Page::Help); newer(a, w, news(0, 0, "")); }),

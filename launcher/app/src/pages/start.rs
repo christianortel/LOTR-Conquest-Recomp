@@ -316,7 +316,7 @@ fn lost(app: &App, ui: &mut Ui) {
 fn newer(app: &mut App, ui: &mut Ui) {
     let Some((needed, line)) = app.newer().map(|n| (n.needed(), n.line())) else { return };
     strip(ui, if needed { Kind::Warn } else { Kind::Note }, &line, |ui| {
-        if ui.add(button("Get it")).clicked() { app.get_it(); }
+        if app.can_update() { if ui.add(button("Update")).clicked() { app.update(); } } else if ui.add(button("Get it")).clicked() { app.get_it(); }
         if ui.add(quiet("Later")).clicked() { app.later(); }
     });
 }

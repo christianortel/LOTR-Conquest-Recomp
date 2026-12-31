@@ -263,3 +263,85 @@ fn on_a_hidden_desktop() {
         CloseDesktop(desk);
     }
 }
+
+/// One launcher brings itself up to date, from a server in this test (`tests/update.sh` builds
+/// the programs and says what LAUNCHER_WORK, LAUNCHER_RELEASE, LAUNCHER_KEY and LAUNCHER_END are).
+#[test]
+#[ignore = "needs programs of its own"]
+fn an_update() {
+    use std::io::{BufRead, Write};
+    let given = |n: &str| std::env::var(n).unwrap();
+    let (work, release, good) = (std::path::PathBuf::from(given("LAUNCHER_WORK")), std::path::PathBuf::from(given("LAUNCHER_RELEASE")), given("LAUNCHER_END") == "new");
+    assert!(matches!(launcher::lock::mode(), launcher::lock::Mode::Test(_)), "CONQUEST_ONLINE is needed");
+    let server = std::net::TcpListener::bind("127.172.3.1:0").unwrap();
+    let at = server.local_addr().unwrap();
+    // Else a button that was missed would count as an old version that came back.
+    let taken = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let sent = taken.clone();
+    std::thread::spawn(move || for v in server.incoming() {
+        let (mut v, release, sent) = (v.unwrap(), release.clone(), sent.clone());
+        std::thread::spawn(move || {
+            let mut lines = std::io::BufReader::new(v.try_clone().unwrap());
+            let mut asked = String::new();
+            while lines.read_line(&mut asked).is_ok_and(|n| n > 2) {}
+            let path = asked.split(' ').nth(1).unwrap().to_string();
+            println!("asked: {path}");
+            let Ok(all) = std::fs::read(release.join(path.rsplit('/').next().unwrap())) else { let _ = write!(v, "HTTP/1.1 404 No\r\nContent-Length: 0\r\n\r\n"); return };
+            let _ = write!(v, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", all.len());
+            // Slowly enough to be seen on its way.
+            for part in all.chunks(all.len() / 40 + 1) { if v.write_all(part).is_err() { return; } std::thread::sleep(Duration::from_millis(50)); }
+            if path.ends_with(".zip") { sent.store(true, std::sync::atomic::Ordering::SeqCst); }
+        });
+    });
+    // The programs get it from here. No other thread reads or writes the environment.
+    unsafe { std::env::set_var("CONQUEST_TRY_UPDATE", format!("http://{at}|{}", given("LAUNCHER_KEY"))); }
+    let text = |name: &str| std::fs::read(work.join(name)).unwrap();
+    let before = [text("Conquest Launcher.exe"), text("Conquest Rust.exe"), text("conquest.ini")];
+    unsafe {
+        let name = wide(format!("launcher update {}", std::process::id()));
+        let desk = CreateDesktopW(name.as_ptr(), std::ptr::null(), std::ptr::null(), 0, GENERIC_ALL, std::ptr::null());
+        assert!(!desk.is_null() && SetThreadDesktop(desk) != 0);
+        let mut desk_name = name.clone();
+        let mut start: STARTUPINFOW = std::mem::zeroed();
+        start.cb = size_of::<STARTUPINFOW>() as u32;
+        start.lpDesktop = desk_name.as_mut_ptr();
+        let mut p: PROCESS_INFORMATION = std::mem::zeroed();
+        let mut line = wide(format!("\"{}\"", work.join("Conquest Launcher.exe").display()));
+        assert!(CreateProcessW(std::ptr::null(), line.as_mut_ptr(), std::ptr::null(), std::ptr::null(), 0, 0, std::ptr::null(), wide(&work).as_ptr(), &start, &mut p) != 0);
+        // Its children too: the new launcher.
+        end_with_me(p.hProcess);
+        let w = wait("the window is there", || window(desk));
+        std::thread::sleep(Duration::from_secs(3));
+        picture(w, &work.join("1-told.png"));
+        let at = given("LAUNCHER_BUTTON").split(',').map(|n| n.parse::<usize>().unwrap()).collect::<Vec<_>>();
+        let place = |x: usize| (at[1] << 16 | x) as LPARAM;
+        assert!(SuspendThread(p.hThread) != u32::MAX);
+        for (message, down, x) in [(WM_MOUSEMOVE, 0, at[0] + 1), (WM_LBUTTONDOWN, 1, at[0] + 1), (WM_MOUSEMOVE, 1, at[0]), (WM_LBUTTONUP, 0, at[0])] { PostMessageW(w, message, down, place(x)); }
+        ResumeThread(p.hThread);
+        std::thread::sleep(Duration::from_millis(1200));
+        picture(w, &work.join("2-on-its-way.png"));
+        wait("everything is downloaded", || taken.load(std::sync::atomic::Ordering::SeqCst).then_some(()));
+        let left = || std::fs::read_dir(&work).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.ends_with(".old") || n.ends_with(".new")).collect::<Vec<_>>();
+        let now = || [text("Conquest Launcher.exe"), text("Conquest Rust.exe"), text("conquest.ini")];
+        let last = if good {
+            wait("the old launcher has ended", || (WaitForSingleObject(p.hProcess, 0) == WAIT_OBJECT_0).then_some(()));
+            let new = wait("the new one is there", || window(desk));
+            wait("the old files are gone", || left().is_empty().then_some(()));
+            let after = now();
+            assert!(after[0] != before[0] && after[1] != before[1] && after[2] == before[2]);
+            new
+        } else {
+            wait("the old launcher was put aside", || (std::fs::read(work.join("Conquest Launcher.exe")).ok().as_ref() != Some(&before[0]) || !left().is_empty()).then_some(()));
+            wait("the old files are back", || (!work.join("user/updating.txt").exists() && left().is_empty()).then_some(()));
+            std::thread::sleep(Duration::from_millis(500));
+            assert!(WaitForSingleObject(p.hProcess, 0) == WAIT_TIMEOUT && now() == before);
+            w
+        };
+        assert!(!work.join("user/updating.txt").exists() && std::fs::read_to_string(work.join("user/launcher.ini")).unwrap().contains("name = Anna"));
+        std::thread::sleep(Duration::from_secs(2));
+        picture(last, &work.join("3-after.png"));
+        PostMessageW(last, WM_CLOSE, 0, 0);
+        wait("it is closed", || window(desk).is_none().then_some(()));
+        CloseDesktop(desk);
+    }
+}

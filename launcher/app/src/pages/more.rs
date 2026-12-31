@@ -113,6 +113,8 @@ fn display(app: &mut App, ui: &mut Ui) {
     choice(app, ui, In::Port, "hud", "Health and map", "Where they are on very wide screens.", &[("centre", "Near the middle"), ("edges", "At the edges")]);
     choice(app, ui, In::Port, "detail", "Detail in the distance", "Lower it if the game is slow.", &[("2", "Twice the original"), ("1", "Original"), ("4", "Four times the original")]);
     choice(app, ui, In::Port, "anisotropy", "Sharpness of the ground", "Lower it if the game is slow.", &[("16", "16 times (best)"), ("8", "8 times"), ("4", "4 times"), ("2", "2 times"), ("1", "Original")]);
+    choice(app, ui, In::Port, "antialiasing", "Smooth edges (anti-aliasing)", "The 2009 game has none. Lower it if the game is slow.", &[("off", "Off, as in 2009"), ("fast", "Fast, for every PC"), ("better", "Better, 1.5 times the size"), ("best", "Best, twice the size")]);
+    choice(app, ui, In::Port, "shadows", "Sharpness of the shadows", "Sharper ones need more of the graphics card's memory.", &[("2048", "Normal"), ("3072", "Sharper"), ("4096", "Sharpest")]);
 }
 
 fn controls(app: &mut App, ui: &mut Ui) {
@@ -296,7 +298,9 @@ fn newer(app: &mut App, ui: &mut Ui) {
     }
     if let Some(line) = &line { say(ui, Kind::Note, |ui| text(ui, line)); }
     row(ui, |ui| {
-        if line.is_some() && ui.add(main("Get it")).clicked() { app.get_it(); }
+        if line.is_some() {
+            if app.can_update() { if ui.add(main("Update")).clicked() { app.update(); } } else if ui.add(main("Get it")).clicked() { app.get_it(); }
+        }
         if ui.add(button("Look now").on(!app.busy() && app.newest.looked != Some(Looked::Asking))).clicked() { app.look_now(); }
     });
     if app.busy() { small(ui, "Not while a game is open."); }

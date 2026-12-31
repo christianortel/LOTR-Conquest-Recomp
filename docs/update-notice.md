@@ -4,7 +4,34 @@ The launcher can tell players that a newer version is out. **Awake since version
 GitHub for `newest.txt` of the newest release. So `newest.txt` has to be attached to **every**
 release. Without the two addresses in `newest.rs` it is asleep and asks nobody.
 
-It only tells. It never downloads or replaces a program.
+Since version 0.4.2 the button "Update" also brings it (`launcher/app/src/update.rs`).
+Nothing is downloaded before the player presses it.
+
+## The button "Update"
+
+`newest.txt` then has two more lines, which older launchers pass over:
+
+```
+zip The-Lord-of-the-Rings-Conquest-Recompilation-0.4.2-windows.zip 13325613 <SHA-256>
+signature <128 digits>
+```
+
+- `launcher/pack.sh` writes them (`launcher/sign.mjs`). Without them, or if they are wrong, the
+  button says so and offers the page.
+- **The key** is `~/.ssh/conquest_update.pem` on the PC of whoever makes the releases. It never
+  belongs into the project, a release or a message. **Keep a copy on a USB stick:** if it is lost,
+  the launchers out there take no more updates from the button, and everybody has to download once
+  by hand. If somebody else gets it, make a new one and tell the players.
+- The release has to be tagged `v<version>`, and the ZIP file attached under the name in
+  `newest.txt`: it is fetched from `releases/download/v<version>/<name>`. Do not replace either
+  file alone.
+- The ZIP file holds one folder with plain files, no folders inside. `user` and `conquest.ini`
+  may not be in it.
+- Every later launcher has to keep `--after-update`, `user/updating.txt` and `update::arrived`:
+  the older one waits for them, and else brings itself back.
+- Another launcher that looks after updates (RecompLauncher) turns the button into "Get it".
+- Test: `bash tests/update.sh` lets a real launcher update itself, unseen, once well and once
+  with a new launcher that does not start.
 
 ## Switching it on
 

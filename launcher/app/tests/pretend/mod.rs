@@ -66,6 +66,9 @@ pub struct World {
     pub today: [u16; 5],
     /// A run in which nobody may be asked.
     pub locked: bool,
+    /// The launcher may bring new versions itself; the last update that was begun.
+    pub updates: bool,
+    pub update: Option<launcher::update::Job>,
     /// How often that page was asked for the newest version, and what it says; None: nothing yet.
     pub asked_web: u32,
     pub file: Option<Option<Vec<u8>>>,
@@ -120,7 +123,7 @@ pub fn launcher(name: &str, first: bool) -> (App, Shared) {
         reach: reach(Kind::Wait), invite: None, guests: vec![], removed: vec![], asking: vec![], answered: vec![], asked: false, renewed: 0, told: vec![], hosting: None, host_trouble: None,
         visiting: Visiting::Looking, found: None, people: vec![], entered: false, files: Files::Same, refused: vec![], near: vec![], list: List::None, shown: None, listening: false,
         starts: vec![], start_error: None, said: None, end: None, slow: false, closed: 0, pictures: false, woken: Arc::default(),
-        page: "", today: [2026, 12, 26, 17, 5], locked: false, asked_web: 0, file: None, waits: vec![],
+        page: "", today: [2026, 12, 26, 17, 5], locked: false, updates: false, update: None, asked_web: 0, file: None, waits: vec![],
     }));
     (again(&w), w)
 }
@@ -220,6 +223,8 @@ impl Outside for Pc {
         match w.file.clone() { Some(f) => send.send(f).unwrap(), None => w.waits.push(send) }
         answer
     }
+    fn can_update(&self) -> bool { self.0.borrow().updates }
+    fn update(&self) -> launcher::update::Job { let j = launcher::update::Job::new(); self.0.borrow_mut().update = Some(j.clone()); j }
     fn stay_awake(&self, on: bool) { self.0.borrow_mut().awake = on; }
 }
 

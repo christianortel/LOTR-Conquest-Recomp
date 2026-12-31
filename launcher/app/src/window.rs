@@ -179,7 +179,7 @@ impl ApplicationHandler<Event> for Shell {
         self.app.art.wait_for_letters(Duration::from_millis(250));
         // Painted before it is seen, so that it does not flash white.
         self.paint(events);
-        if self.trial.is_none() && let Some(s) = &self.shown { s.window.set_visible(true); }
+        if self.trial.is_none() && let Some(s) = &self.shown { s.window.set_visible(true); crate::update::arrived(&self.app.out.home()); }
     }
 
     fn new_events(&mut self, events: &ActiveEventLoop, cause: StartCause) {

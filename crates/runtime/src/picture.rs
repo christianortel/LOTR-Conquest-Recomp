@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 use std::time::Instant;
 
 /// Calls a method of a COM object with up to five arguments.
-unsafe fn method(object: P, index: usize, args: &[u32]) -> u32 {
+pub unsafe fn method(object: P, index: usize, args: &[u32]) -> u32 {
     unsafe {
         let f = *(*(object as *const *const u32)).add(index);
         macro_rules! call { ($($n:literal)*) => { core::mem::transmute::<u32, unsafe extern "system" fn(P $(, call!(@ $n))*) -> u32>(f)(object $(, args[$n])*) }; (@ $n:literal) => { u32 }; }

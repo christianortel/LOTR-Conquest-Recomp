@@ -74,14 +74,15 @@ pub fn say_box(text: &str) {
 /// The kind of window the launcher has. An Explorer window can have the same title.
 pub const CLASS: &str = "ConquestLauncherWindow";
 /// False if the launcher in this folder is open already; its window comes to the front then.
-pub fn only_one(folder: &Path) -> bool {
+/// `anyway`: another one is there, but it is about to end (`update.rs`).
+pub fn only_one(folder: &Path, anyway: bool) -> bool {
     use std::hash::{Hash, Hasher};
     let mut h = std::hash::DefaultHasher::new();
     folder.as_os_str().to_ascii_lowercase().hash(&mut h);
     let name = wide(format!("Local\\ConquestLauncher{:016x}", h.finish()));
     let mutex = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
     const ALREADY_EXISTS: u32 = 183;
-    if !mutex.is_null() && unsafe { GetLastError() } == ALREADY_EXISTS {
+    if !anyway && !mutex.is_null() && unsafe { GetLastError() } == ALREADY_EXISTS {
         unsafe { CloseHandle(mutex) };
         let window = unsafe { FindWindowW(wide(CLASS).as_ptr(), wide(crate::NAME).as_ptr()) };
         if !window.is_null() { to_front(window); }

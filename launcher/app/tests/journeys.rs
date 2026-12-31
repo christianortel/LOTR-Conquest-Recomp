@@ -1383,6 +1383,64 @@ fn a_newer_version_is_told() {
     assert!(!sees(&h, "is out"));
 }
 #[test]
+fn the_button_update() {
+    use launcher::update::{Step, Why};
+    let (app, w) = with_page("update", crash(1, 1));
+    w.borrow_mut().updates = true;
+    let mut h = sit_down(app);
+    let job = || w.borrow().update.clone().unwrap();
+    assert!(sees(&h, IS_OUT) && !sees(&h, "Get it"));
+    // Stopped by hand: nothing was changed, and it can begin again.
+    click(&mut h, "Update");
+    assert!(sees(&h, "Looking for the download"));
+    job().set(Step::Loading(3_300_000, 13_200_000));
+    h.run_steps(3);
+    assert!(sees(&h, "3.3 of 13.2 MB"));
+    click(&mut h, "Cancel");
+    assert!(job().stopped() && h.state().app.dialog.is_none() && sees(&h, IS_OUT));
+    // Every reason is told, and leads to the page.
+    for (n, why) in [Why::NoAnswer, Why::NotSigned, Why::Broken, Why::NoPlace, Why::InUse, Why::NotStarted].into_iter().enumerate() {
+        click(&mut h, "Update");
+        job().set(Step::Failed(why));
+        h.run_steps(3);
+        assert!(sees(&h, "The update did not work") && sees(&h, why.text()), "{why:?}");
+        click(&mut h, if n == 1 { "Open the page" } else { "Back" });
+        assert!(h.state().app.dialog.is_none() && h.state().app.newest.updating.is_none());
+    }
+    assert_eq!(w.borrow().opened, [PAGE]);
+    // While the files are changed nothing stops it: no button, no key, not the window's cross.
+    click(&mut h, "Update");
+    job().set(Step::Placing);
+    h.run_steps(3);
+    assert!(h.get(part("Cancel")).accesskit_node().is_disabled() && !h.state_mut().app.may_close());
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+    assert!(h.state().app.dialog.is_some() && !job().stopped() && !h.state().app.wishes.quit);
+    job().set(Step::Done);
+    h.run_steps(2);
+    assert!(h.state().app.wishes.quit);
+}
+/// From Help too, but not while a game is open. During the download the window may close.
+#[test]
+fn update_from_help() {
+    use launcher::update::Step;
+    let (app, w) = with_page("update-help", crash(1, 0));
+    w.borrow_mut().updates = true;
+    let mut h = sit_down(app);
+    click(&mut h, "Help");
+    click(&mut h, "Update");
+    w.borrow().update.clone().unwrap().set(Step::Loading(1, 2));
+    assert!(h.state_mut().app.may_close() && w.borrow().update.as_ref().unwrap().stopped());
+    h.state_mut().app.stop_update();
+    w.borrow_mut().update = None;
+    h.state_mut().app.started = Some(Start::Alone);
+    w.borrow_mut().said = Some(Said::Playing(1, 1));
+    h.run_steps(3);
+    assert!(!sees(&h, "Update"));
+    h.state_mut().app.update();
+    assert!(w.borrow().update.is_none());
+}
+#[test]
 fn a_version_that_is_needed() {
     let (app, w) = with_page("needed", crash(1, 1));
     let mut h = sit_down(app);

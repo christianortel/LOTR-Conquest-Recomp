@@ -35,6 +35,9 @@ pub trait Outside {
     fn may_ask(&self) -> bool { false }
     /// Asks, beside the window: the file as it came, or nothing.
     fn ask_newest(&self) -> Receiver<Option<Vec<u8>>> { std::sync::mpsc::channel().1 }
+    /// Whether the launcher may bring the new version itself, and not only show its page.
+    fn can_update(&self) -> bool { false }
+    fn update(&self) -> crate::update::Job { crate::update::Job::new() }
     /// Lets the player choose a folder.
     fn choose_folder(&self, start: &Path) -> Receiver<Option<PathBuf>>;
     /// Opens a folder, file or web page in Windows.
@@ -95,8 +98,10 @@ impl Outside for Windows {
     fn ask_newest(&self) -> Receiver<Option<Vec<u8>>> {
         // The compiler leaves out what comes after this as long as there is no address.
         if !newest::AWAKE { return std::sync::mpsc::channel().1; }
-        crate::web::ask(crate::lock::mode(), newest::FILE, newest::MOST, self.wake.clone())
+        crate::web::ask(crate::lock::mode(), &crate::update::Source::real().file, newest::MOST, self.wake.clone())
     }
+    fn can_update(&self) -> bool { self.may_ask() }
+    fn update(&self) -> crate::update::Job { crate::update::start(self.home.clone(), crate::update::Source::real(), self.wake.clone()) }
     fn choose_folder(&self, start: &Path) -> Receiver<Option<PathBuf>> {
         let (send, result) = std::sync::mpsc::channel();
         let (wake, start) = (self.wake.clone(), start.to_path_buf());

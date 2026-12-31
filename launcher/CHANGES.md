@@ -181,3 +181,8 @@ Laid together: the meeting server and 0.2.1 in one state (above, `merged` 364899
 ## 2026-12-30, version 0.4.1
 
 - Nothing new in the launcher itself. The game has a new fingerprint (guards against damaged packets of a host), so it plays only with 0.4.1. `SAME_GAME` stays empty.
+- 2026-12-30, main session: button "Update" (`update.rs`, `sign.mjs`, `tests/update.sh`): fetches the signed ZIP file of the newest release, changes the files and starts the new launcher; comes back to the old version if that one shows no window. Option "Smooth edges (anti-aliasing)" and "Sharpness of the shadows". Addresses with the new name of the repository.
+
+## 2026-12-30, version 0.4.2
+
+- The button "Update", the options for smoother edges and sharper shadows, the full name in the ZIP file. The game has a new fingerprint (`495bb51be328db18`: the graphics belong to its source, the way it plays is unchanged), so it plays only with 0.4.2. `SAME_GAME` stays empty.

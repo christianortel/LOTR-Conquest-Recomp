@@ -34,7 +34,7 @@ unsafe fn note_sync(p: *const u32) {
 }
 
 /// Replaces one method in the object's own table.
-unsafe fn watch(object: P, index: usize, with: u32, original: &AtomicU32) {
+pub unsafe fn watch(object: P, index: usize, with: u32, original: &AtomicU32) {
     unsafe {
         let slot = (*(object as *const *mut u32)).add(index);
         if *slot == with { return; }
@@ -79,21 +79,25 @@ unsafe extern "system" fn create_device(d: P, adapter: u32, kind: u32, w: P, fla
         }
         log(format!("Direct3D device: {}", describe(p)));
         let v = *out;
+        crate::smooth::prepare(v);
         watch(v, 16, reset as *const () as u32, &RESET);
         watch(v, 17, present as *const () as u32, &PRESENT);
         watch(v, 91, create_vertex_shader as *const () as u32, &CREATE_VERTEX_SHADER);
         watch(v, 106, create_pixel_shader as *const () as u32, &CREATE_PIXEL_SHADER);
+        crate::trace::start(v);
         note_sync(p);
         if settings().anisotropy > 1 {
             watch(v, 65, set_texture as *const () as u32, &SET_TEXTURE);
             watch(v, 69, set_sampler as *const () as u32, &SET_SAMPLER);
             start_filters(v);
         }
+        crate::smooth::start(v);
         r
     }
 }
 unsafe extern "system" fn reset(v: P, p: *mut u32) -> u32 {
     unsafe {
+        crate::smooth::stop();
         let mut r = original!(RESET as Method2)(v, p as u32);
         // After a restart of the graphics driver this fails for a while. The game
         // does not look: in full screen it goes on in a window, there it would
@@ -113,6 +117,7 @@ unsafe extern "system" fn reset(v: P, p: *mut u32) -> u32 {
         log(format!("Direct3D reset: {}{}", describe(p), if r == 0 { String::new() } else { format!(" failed, error {r:#x}") }));
         if r == 0 { note_sync(p); }
         if r == 0 && settings().anisotropy > 1 { start_filters(v); }
+        if r == 0 { crate::smooth::start(v); }
         r
     }
 }
@@ -180,9 +185,11 @@ unsafe extern "system" fn set_texture(v: P, stage: u32, t: P) -> u32 {
 // ---- once per frame ----
 unsafe extern "system" fn present(v: P, a: u32, b: u32, c: u32, d: u32) -> u32 {
     (crate::game().program.frame)();
+    crate::trace::present();
     crate::picture::take(v);
     crate::picture::peek();
     if !limit() { return 0; }
+    crate::smooth::shown();
     count();
     let started = Instant::now();
     // The third is another window for this picture.

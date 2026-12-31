@@ -30,3 +30,32 @@ fn asleep() {
     // A thread would still hold the other end.
     assert_eq!(pc.ask_newest().try_recv(), Err(TryRecvError::Disconnected));
 }
+
+/// The real page, over the internet. By hand, after every release:
+/// `cargo test --test newest -- --ignored --nocapture`
+#[test]
+#[ignore = "asks GitHub"]
+fn the_real_page() {
+    let answer = launcher::web::get(launcher::newest::FILE, launcher::newest::MOST).expect("no answer");
+    let text = String::from_utf8_lossy(&answer);
+    println!("{text}");
+    let news = launcher::newest::read(&answer).expect("no launcher would take it");
+    println!("{news:?}, this launcher is {}", launcher::VERSION);
+}
+
+/// The ZIP file of the newest release, fetched as the button "Update" does it. By hand, after
+/// every release.
+#[test]
+#[ignore = "downloads from GitHub"]
+fn the_real_download() {
+    let answer = launcher::web::get(launcher::newest::FILE, launcher::newest::MOST).expect("no answer");
+    let version = launcher::newest::read(&answer).unwrap().version;
+    let signed = launcher::update::package(&answer, launcher::update::KEY);
+    println!("{signed:?}");
+    let name = signed.map_or(format!("Conquest-Recompilation-{version}-windows.zip"), |p| p.name);
+    let mut steps = 0;
+    let zip = launcher::web::load(&format!("{}/v{version}/{name}", launcher::newest::ZIPS), 150 << 20, &mut |_| { steps += 1; true }).expect("no download");
+    let files = launcher::update::unpack(&zip).expect("the launcher would not take this ZIP file");
+    for (name, f) in &files { println!("{name}: {}", f.len()); }
+    println!("{} bytes in {steps} steps", zip.len());
+}

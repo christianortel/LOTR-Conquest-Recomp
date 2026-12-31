@@ -33,7 +33,7 @@ check() { # <program> <its sum as it was tested>
     [ -s "$1" ] || stop "there is no $1"
     [ ${#2} -ge 16 ] || stop "the sum $2 is too short"
     case "$(sum "$1")" in "$2"*) ;; *) stop "$1 is $(sum "$1" | cut -c1-16), tested was ${2:0:16}";; esac
-    if grep -aqiE "[\\\\/]$user[\\\\/]|[a-z]:[\\\\/]+users[\\\\/]|CONQUEST_(MENUS|CAMP|SLOW)" "$1"; then stop "$1 contains folder names of this PC or test help"; fi
+    if grep -aqiE "[\\\\/]$user[\\\\/]|[a-z]:[\\\\/]+users[\\\\/]|CONQUEST_(MENUS|CAMP|SLOW|TRY_UPDATE)" "$1"; then stop "$1 contains folder names of this PC or test help"; fi
 }
 check "${src[0]}" "${sums[0]}"; check "${src[1]}" "${sums[1]}"
 shown() { FILE="$(cygpath -wa "$1")" powershell.exe -NoProfile -Command '(Get-Item -LiteralPath $env:FILE).VersionInfo.FileVersion' | tr -d '\r'; }

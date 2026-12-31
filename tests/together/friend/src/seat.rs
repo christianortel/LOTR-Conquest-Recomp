@@ -40,7 +40,9 @@ impl Seat {
         // Under this name the launcher looks which build it is. It is never started.
         std::fs::copy(program, home.join("Conquest Rust.exe")).expect("the game program");
         let files = std::env::var("LAUNCHER_GAME").expect("LAUNCHER_GAME: the folder of the game's files");
-        std::fs::write(home.join("conquest.ini"), format!("game_folder = {files}\r\nsound = no\r\n")).unwrap();
+        // LINES=<text>: more settings, with \n between them. LINES_<name>: only for this player.
+        let more = std::env::var(format!("LINES_{name}")).or(std::env::var("LINES")).unwrap_or_default().replace("\\n", "\r\n");
+        std::fs::write(home.join("conquest.ini"), format!("game_folder = {files}\r\nsound = no\r\n{more}\r\n")).unwrap();
         let own = home.join("user/launcher.ini");
         if !own.exists() { std::fs::write(&own, format!("name = {name}\r\nfirewall_told = yes\r\n")).unwrap(); }
         // Without vertical sync, as the host in profile/: with it the game waits for a screen that shows

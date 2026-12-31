@@ -17,7 +17,7 @@ Never give your folder "user" to anybody. It holds your saved games and your set
 ## The first start
 
 1. If you got a ZIP file, unpack all of it into a new folder.
-2. Start "Conquest Launcher.exe". Windows may say that it does not know the program. If you got it from the project's page, github.com/christianortel/LOTR-Conquest-Recomp, and want to start it, choose "More info", then "Run anyway".
+2. Start "Conquest Launcher.exe". Windows may say that it does not know the program. If you got it from the project's page, github.com/christianortel/conquest-recomp, and want to start it, choose "More info", then "Run anyway".
 3. The launcher looks for your game. If it does not find it, choose the folder yourself. It is the one with "Conquest.exe" in it.
 4. Type the name your friends will see.
 
@@ -72,7 +72,9 @@ The list is kept by the project's **meeting server**. It also leads friends with
 
 ## Newer versions
 
-Once a day the launcher asks GitHub for a small text file, to see whether there is a new version. GitHub sees your internet address, as with every web page. You can switch this off in Help. The launcher never downloads or replaces a program by itself.
+Once a day the launcher asks GitHub for a small text file, to see whether there is a new version. GitHub sees your internet address, as with every web page. You can switch this off in Help.
+
+If there is one, press "Update". The launcher downloads it from GitHub, checks that it is complete and signed by this project, puts it in place and starts again. Saved games and settings stay. If the new version does not start, the old one comes back. Nothing is downloaded before you press the button, and never while a game is open.
 
 ## When friends cannot connect
 
@@ -87,7 +89,7 @@ Try these in this order:
 
 Some internet connections, mostly mobile ones, cannot host at all. No setting helps there. Another player has to host.
 
-If something else is wrong, choose Help, "Save a report", and tell about it at github.com/christianortel/LOTR-Conquest-Recomp/issues. Read the file first: what you put there is public. Your names, internet addresses and invites are taken out.
+If something else is wrong, choose Help, "Save a report", and tell about it at github.com/christianortel/conquest-recomp/issues. Read the file first: what you put there is public. Your names, internet addresses and invites are taken out.
 
 ## What is not there yet
 

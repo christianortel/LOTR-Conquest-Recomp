@@ -26,6 +26,7 @@ pub mod rules;
 pub mod settings;
 pub mod soft;
 pub mod theme;
+pub mod update;
 pub mod web;
 pub mod win;
 pub mod window;
@@ -33,9 +34,12 @@ pub mod window;
 /// Name of the window; Windows' question about the network shows the same one,
 /// from the program's description (`build.rs`).
 pub const NAME: &str = "Conquest Launcher";
+#[cfg(not(feature = "try-update"))]
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+#[cfg(feature = "try-update")]
+pub const VERSION: &str = match option_env!("TRY_VERSION") { Some(v) => v, None => env!("CARGO_PKG_VERSION") };
 /// Where players tell about faults.
-pub const PROJECT: &str = "github.com/christianortel/conquest-recomp/issues";
+pub const PROJECT: &str = "github.com/christianortel/LOTR-Conquest-Recomp/issues";
 
 /// Makes the window look again; may be called from any thread.
 pub type Wake = std::sync::Arc<dyn Fn() + Send + Sync>;

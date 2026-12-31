@@ -11,13 +11,17 @@ use std::sync::{Arc, Mutex};
 fn main() {
     // Tries the ways to this PC without a window and writes what it found into the file.
     let mut args = std::env::args_os().skip(1);
-    if args.next().is_some_and(|a| a == "--connection-test") {
+    let first = args.next();
+    if first.as_ref().is_some_and(|a| a == "--connection-test") {
         if let Some(file) = args.next() { launcher::check::run(std::path::Path::new(&file), args.next().and_then(|s| s.into_string().ok())); }
         return;
     }
     let home = std::env::current_exe().ok().and_then(|p| Some(p.parent()?.to_path_buf())).unwrap_or_default();
     // A second one would only be in the way of the first; it is shown instead.
-    if !win::only_one(&home) { return; }
+    // After an update the old one is still there and waits until this one's window is.
+    let updated = first.is_some_and(|a| a == launcher::update::AFTER);
+    if !win::only_one(&home, updated) { return; }
+    if !updated { launcher::update::tidy(&home); }
     launcher::errors::watch(home.join("user"), win::say_box);
     let made = window::run(|wake| {
         let own = home.join("user").join("launcher.ini");

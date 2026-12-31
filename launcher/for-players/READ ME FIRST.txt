@@ -1,5 +1,5 @@
-The Lord of the Rings: Conquest - Rust version
-Version 0.4.1, 30 December 2026
+The Lord of the Rings: Conquest Recompilation
+Version 0.4.2, 30 December 2026
 
 This is a fan project. It brings the game of 2009 back to life on today's PCs,
 with matches and the campaign for two over the internet. It is free, and it is
@@ -20,13 +20,18 @@ THE FIRST START
    settings and your progress stay.
 2. Start "Conquest Launcher.exe". Windows may say that it protected your PC,
    because it does not know the program: it is not signed. If you got it from
-   github.com/christianortel/conquest-recomp and want to start it, choose "More
-   info", then "Run anyway". "Smart App Control" in Windows allows no exception.
+   github.com/christianortel/LOTR-Conquest-Recomp and want to start it, choose
+   "More info", then "Run anyway". "Smart App Control" in Windows allows no exception.
 3. The launcher looks for your game. If it does not find it, show it the
    folder. Then type the name that the others will see.
 If your virus scanner blocks or removes one of the programs, look at the
 message there. We cannot tell you how it decides. Do not turn it off. If you
 are not sure, do not use the program and ask on the page named at the end.
+
+NEWER VERSIONS
+When there is one, the launcher says so on its first page. Press "Update": it
+downloads the new version, puts it in place and starts again. Your settings and
+saved games stay. Versions up to 0.4.1 do not have this button yet.
 
 PLAY ALONE
 "Play alone" starts the game with its own menus, as in 2009. If it asks for a
@@ -86,6 +91,11 @@ MUSIC
 The launcher plays music from your own copy of the game. To make it quieter or
 turn it off: Settings, "Sound and language".
 
+SMOOTHER EDGES AND SHARPER SHADOWS
+The game of 2009 has neither, and both are off at first. In the launcher choose
+Settings, Display: "Smooth edges (anti-aliasing)" and "Sharpness of the
+shadows". If the game becomes slow, choose less.
+
 VERY WIDE SCREENS
 If you like black borders at the sides better than a very wide picture: in the
 launcher choose Settings, Display, "Black borders at the sides". It works with
@@ -107,10 +117,10 @@ IF IT DOES NOT WORK
   host can also choose 25 in Settings, Display, "Frame rate of matches you
   host".
 - Anything else: Help in the launcher. "Save a report" there writes a file for
-  the project: github.com/christianortel/conquest-recomp/issues. It stays on your
+  the project: github.com/christianortel/LOTR-Conquest-Recomp/issues. It stays on your
   PC until you send it. Look through it first: what you put there is public.
 
-This is an early version, and you may find faults. Two players have finished a
+This is an early version, and you may find faults. Two players have finished
 battles and campaign missions over the internet with earlier versions. Those
 you play with can find out your internet address, so think about whom you invite.
 The free software in both programs is named in "Launcher licences.txt": keep

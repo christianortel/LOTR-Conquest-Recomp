@@ -17,9 +17,12 @@ mod picture;
 pub mod screen;
 mod seh;
 pub mod settings;
+mod smooth;
+mod smooth_code;
 mod sound;
 mod start;
 mod system;
+mod trace;
 mod win;
 
 use conquest_cpu::{Cpu, GuestFn, TRACE_LEN, r32};

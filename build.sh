@@ -40,7 +40,7 @@ grep -E '^warning' -A5 generated/build.txt | head -20 || true
 # Nothing of this PC and no test help may be in it, and Windows must show the version.
 new="$out/conquest.exe"
 user="$(printf %s "$USERNAME" | sed 's/[.(){}^$]/\\&/g')" # as the name of a folder only: "Max" alone stands in every program
-for w in "[\\\\/]$user[\\\\/]" '[a-z]:[\\/]+users[\\/]' 'CONQUEST_(MENUS|CAMP|SLOW)'; do
+for w in "[\\\\/]$user[\\\\/]" '[a-z]:[\\/]+users[\\/]' 'CONQUEST_(MENUS|CAMP|SLOW|TRY_UPDATE)'; do
     if grep -aqiE "$w" "$new"; then stop "the program contains: $w"; fi
 done
 shown="$(powershell.exe -NoProfile -Command "(Get-Item -LiteralPath '$(cygpath -w "$new")').VersionInfo.FileVersion" | tr -d '\r')"

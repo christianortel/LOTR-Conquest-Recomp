@@ -6,7 +6,7 @@ Two programs come out: `Conquest Rust.exe` (the game, 32-bit) and
 
 ## 1. What a PC needs
 
-The versions are those of the PC where 0.4.1 was built. Newer ones will probably
+The versions are those of the PC where 0.4.2 was built. Newer ones will probably
 do, except where it says so.
 
 | Needed | Version used | Where from |
@@ -80,8 +80,8 @@ bash launcher/build.sh    # the launcher  -> launcher/dist/Conquest Launcher.exe
 ```
 
 `build.sh` prints the version, the SHA-256 and the **fingerprint**. Two players can
-only play together if their games have the same fingerprint. For 0.4.1 it is
-`90ddd62e9e0faf5d`. If yours is another one, something
+only play together if their games have the same fingerprint. For 0.4.2 it is
+`495bb51be328db18`. If yours is another one, something
 that belongs to the game has changed; then everybody needs the new program.
 
 Two builds of the same source are not the same byte for byte (they contain the
@@ -139,7 +139,8 @@ the newer ones stay.
    whose work is in the programs; `launcher/for-players/Launcher licences.txt` must name
    all of it.
 4. Build, test, commit, install.
-5. If the launcher is to tell players about it: [update-notice.md](update-notice.md).
+5. The ZIP file and the signed `newest.txt`: `launcher/pack.sh`. For the line in the launcher and
+   its button "Update": [update-notice.md](update-notice.md).
 
 ## 8. History and backup
 

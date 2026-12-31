@@ -641,7 +641,7 @@ dependencies = [
 
 [[package]]
 name = "conquest-launcher"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "conquest-meet",
  "conquest-pe",
@@ -661,7 +661,7 @@ dependencies = [
 
 [[package]]
 name = "conquest-meet"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "snow",
  "socket2",
@@ -669,11 +669,11 @@ dependencies = [
 
 [[package]]
 name = "conquest-pe"
-version = "0.4.1"
+version = "0.4.2"
 
 [[package]]
 name = "conquest-tunnel"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "conquest-meet",
  "snow",

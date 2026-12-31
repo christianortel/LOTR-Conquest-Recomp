@@ -1,14 +1,16 @@
 //! A word about a newer version: where it is asked, what an answer may look like and
-//! what is made of it. `web.rs` asks, `App` decides when, and the player gets the new
-//! version from the page: the launcher itself downloads and replaces nothing.
+//! what is made of it. `web.rs` asks, `App` decides when. The file only tells; the new version
+//! comes by the button "Update" (`update.rs`) or from the page.
 //! `docs/update-notice.md` tells how to switch it on.
 
 /// The small text file that names the newest version. As long as this or `PAGE` is
 /// empty the launcher is asleep: it asks nobody, starts no thread for it and says no
 /// word about it.
-pub const FILE: &str = "https://github.com/christianortel/conquest-recomp/releases/latest/download/newest.txt";
+pub const FILE: &str = "https://github.com/christianortel/LOTR-Conquest-Recomp/releases/latest/download/newest.txt";
+/// The ZIP files lie below this: `/v<version>/<name>`.
+pub const ZIPS: &str = "https://github.com/christianortel/LOTR-Conquest-Recomp/releases/download";
 /// The page that "Get it" opens in the browser.
-pub const PAGE: &str = "https://github.com/christianortel/conquest-recomp/releases/latest";
+pub const PAGE: &str = "https://github.com/christianortel/LOTR-Conquest-Recomp/releases/latest";
 
 pub const AWAKE: bool = !FILE.is_empty() && !PAGE.is_empty();
 /// Largest file that is read.

@@ -19,6 +19,10 @@ pub struct Settings {
     /// Widest shape of the whole picture, as width over height; the rest of the screen is black.
     pub picture: f64,
     pub anisotropy: u32,
+    /// 0: none, 1: in the finished picture; 3 and 4: the scene is drawn 1.5 and 2 times as large.
+    pub antialiasing: u32,
+    /// Width of a shadow tile: 2048, 3072 or 4096.
+    pub shadows: u32,
     pub detail: f32,
     pub view: f64,
     /// Widest shape of the HUD, as width over height.
@@ -61,6 +65,14 @@ picture = full
 
 ; Texture sharpness at an angle: 1 (as in the original), 2, 4, 8 or 16.
 anisotropy = 16
+
+; Smooth edges, which the original does not have: off, fast (in the finished picture, for every
+; graphics card), better and best (the scene is drawn 1.5 and 2 times as large and shrunk; best
+; is four times the work for the graphics card).
+antialiasing = off
+
+; Sharpness of the shadows: 2048, 3072 or 4096. The original has 1024.
+shadows = 2048
 
 ; How far away models keep their detail: 1 is the original on a 16:9 screen, 2 is
 ; twice as far. 0.5 to 4.
@@ -110,6 +122,8 @@ fn parse(text: &str) -> Settings {
         match_rate: match number("match_rate", 0.0, 0.0, 144.0) as u32 { 0 => 0, n => n.max(10) },
         picture: match get("picture") { Some("21:9") => 64.0 / 27.0, Some("16:9") => 16.0 / 9.0, _ => f64::INFINITY },
         anisotropy: number("anisotropy", 16.0, 1.0, 16.0) as u32,
+        antialiasing: match get("antialiasing").unwrap_or("").to_ascii_lowercase().as_str() { "fast" => 1, "better" => 3, "best" => 4, _ => 0 },
+        shadows: match number("shadows", 2048.0, 0.0, 9999.0) as u32 { 4096.. => 4096, 3072.. => 3072, _ => 2048 },
         detail: number("detail", 2.0, 0.5, 4.0) as f32,
         view: number("field_of_view", 1.0, 0.7, 1.5),
         hud: if get("hud").is_some_and(|v| v.eq_ignore_ascii_case("edges")) { f32::INFINITY } else { 16.0 / 9.0 },
@@ -125,17 +139,19 @@ fn parse(text: &str) -> Settings {
     }
 }
 
-/// The lines about the setting `picture`, for the end of a file that does not name it, not even
+/// The lines about newer settings, for the end of a file that does not name them, not even
 /// behind a `;`. Everything before stays byte for byte. Not for a file with two bytes per letter.
 fn missing(file: &[u8]) -> Option<String> {
-    let named = |l: &[u8]| {
+    let named = |l: &[u8], key: &str| {
         let l = l.trim_ascii_start();
-        l.strip_prefix(b";").unwrap_or(l).trim_ascii_start().get(..7).is_some_and(|w| w.eq_ignore_ascii_case(b"picture"))
+        l.strip_prefix(b";").unwrap_or(l).trim_ascii_start().get(..key.len()).is_some_and(|w| w.eq_ignore_ascii_case(key.as_bytes()))
     };
-    if file.contains(&0) || file.split(|&b| b == b'\n').any(named) { return None; }
-    let about = DEFAULT.split("\n\n").find(|p| p.contains("\npicture ="))?;
+    if file.contains(&0) { return None; }
     let end = if file.ends_with(b"\n") || file.is_empty() { "" } else { "\n" };
-    let lines = format!("{end}\n{about}\n");
+    let about: String = ["picture", "antialiasing", "shadows"].iter().filter(|key| !file.split(|&b| b == b'\n').any(|l| named(l, key)))
+        .filter_map(|key| DEFAULT.split("\n\n").find(|p| p.contains(&format!("\n{key} =")))).map(|p| format!("\n{p}\n")).collect();
+    if about.is_empty() { return None; }
+    let lines = end.to_string() + &about;
     // As the rest of the file ends its lines.
     let plain = file.contains(&b'\n') && !file.windows(2).any(|w| w == b"\r\n");
     Some(if plain { lines } else { lines.replace('\n', "\r\n") })
@@ -167,13 +183,14 @@ mod tests {
     fn a_file_of_an_older_version() {
         // As 0.3.0 left it: all lines but these.
         let about = super::DEFAULT.split("\n\n").find(|p| p.contains("\npicture")).unwrap();
-        let old = super::DEFAULT.replace(&format!("{about}\n\n"), "").replace("sound = yes", "sound = no").replace('\n', "\r\n");
-        assert!(!old.contains("picture ="));
+        let old = ["picture", "antialiasing", "shadows"].iter().fold(super::DEFAULT.to_string(), |t, k| { let p = super::DEFAULT.split("\n\n").find(|p| p.contains(&format!("\n{k} ="))).unwrap(); t.replace(&format!("{p}\n\n"), "") }).replace("sound = yes", "sound = no").replace('\n', "\r\n");
+        assert!(["picture =", "antialiasing =", "shadows ="].iter().all(|k| !old.contains(k)));
         let new = old.clone() + &missing(old.as_bytes()).unwrap();
         assert!(new.contains(&about.replace('\n', "\r\n")) && !new.replace("\r\n", "").contains(['\r', '\n']));
         assert!(parse(&new).picture.is_infinite() && !parse(&new).sound);
         // Once only, and never where the player has a line of his own.
-        for has in [&new[..], "picture = 16:9", "a = 1\r\n  Picture=21:9", "; picture = 21:9\n", super::DEFAULT] { assert_eq!(missing(has.as_bytes()), None, "{has}"); }
+        for has in [&new[..], super::DEFAULT, "picture = 16:9\nantialiasing = fast\nshadows = 4096", "a = 1\r\n  Picture=21:9\r\n; Antialiasing = x\r\nShadows=1"] { assert_eq!(missing(has.as_bytes()), None, "{has}"); }
+        assert!(missing(b"; picture = 21:9\nshadows = 1\n").is_some_and(|t| t.contains("antialiasing = off") && !t.contains("picture =") && !t.contains("shadows =")));
         assert_eq!(missing(b"s\0o\0u\0n\0d\0"), None);
         // The end of the last line may be missing, and some editors write other ends.
         assert!(missing(b"fps_limit = 75").unwrap().starts_with("\r\n\r\n; On a screen"));
@@ -182,8 +199,8 @@ mod tests {
     #[test]
     fn defaults_come_from_the_written_file() {
         let (a, b) = (parse(super::DEFAULT), parse(""));
-        assert_eq!((a.fps_limit, a.match_rate, a.picture, a.anisotropy, a.detail, a.view, a.hud, a.lock_pointer, a.background_sound, a.sound, a.language, a.game_folder),
-                   (b.fps_limit, b.match_rate, b.picture, b.anisotropy, b.detail, b.view, b.hud, b.lock_pointer, b.background_sound, b.sound, b.language, b.game_folder));
+        assert_eq!((a.fps_limit, a.match_rate, a.picture, (a.anisotropy, a.antialiasing, a.shadows), a.detail, a.view, a.hud, a.lock_pointer, a.background_sound, a.sound, a.language, a.game_folder),
+                   (b.fps_limit, b.match_rate, b.picture, (b.anisotropy, b.antialiasing, b.shadows), b.detail, b.view, b.hud, b.lock_pointer, b.background_sound, b.sound, b.language, b.game_folder));
     }
     #[test]
     fn odd_values_stay_in_range() {
@@ -192,6 +209,8 @@ mod tests {
         assert_eq!((parse("fps_limit = 0").fps_limit, parse("fps_limit = 700").fps_limit), (0, 700));
         assert_eq!((parse("match_rate = 72").match_rate, parse("match_rate = 5").match_rate, parse("match_rate = 25").match_rate, parse("match_rate = 999").match_rate), (72, 10, 25, 144));
         assert_eq!(["16:9", "21:9", "full", "4:3"].map(|p| parse(&format!("picture = {p}")).picture), [16.0 / 9.0, 64.0 / 27.0, f64::INFINITY, f64::INFINITY]);
+        assert_eq!(["off", "Fast", "better", "best", "8x", ""].map(|v| parse(&format!("antialiasing = {v}")).antialiasing), [0, 1, 3, 4, 0, 0]);
+        assert_eq!(["1024", "2048", "3000", "3072", "4096", "99999", "x"].map(|v| parse(&format!("shadows = {v}")).shadows), [2048, 2048, 2048, 3072, 4096, 4096, 2048]);
         assert!(s.hud.is_infinite() && s.sound && !s.lock_pointer);
         assert_eq!(s.game_folder.unwrap().to_str(), Some("C:\\a b"));
         assert_eq!(parse("controller = Jump:X, block : lt, Throw:Q, nonsense").controller, [("Jump".to_string(), 7), ("block".to_string(), 17), ("Throw".to_string(), 0)]);

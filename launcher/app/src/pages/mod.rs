@@ -10,6 +10,7 @@ use crate::files::Verdict;
 use crate::game_art::{Of, Shade, Tone, Want, draw};
 use crate::parts::*;
 use crate::theme::*;
+use crate::update::Step;
 use egui::accesskit::Role;
 use egui::{Align, Color32, Frame, Id, Key, Layout, Margin, Rect, Sense, Ui, Vec2, WidgetInfo, pos2, vec2};
 
@@ -287,7 +288,7 @@ fn dialog(app: &mut App, ctx: &egui::Context) {
         let shown = ui.scope_builder(egui::UiBuilder::new().max_rect(Rect::from_min_size(from, vec2(width, 0.0))), |ui| question(app, ui, &d, width)).response.rect;
         for y in [shown.top() - ABOVE as f32, shown.bottom() + ABOVE as f32 - 2.0] { edge(ui.painter(), from.x - (whole - width) / 2.0..=from.x + (whole + width) / 2.0, y, SILVER_LIGHT); }
     });
-    if modal.should_close() { app.dialog = None; }
+    if modal.should_close() { if d == Dialog::Update { app.stop_update(); } else { app.dialog = None; } }
     if app.dialog.is_none() { ctx.data_mut(|m| m.remove_temp::<String>(Id::unique("dialog seen"))); }
 }
 
@@ -344,6 +345,31 @@ fn question(app: &mut App, ui: &mut Ui, d: &Dialog, width: f32) {
             let close = row_in_middle(ui, "close", |ui| ui.add(main("Close")));
             if !close.has_focus() { close.request_focus(); }
             if close.clicked() { app.dialog = None; }
+        }
+        Dialog::Update => {
+            let Some(job) = app.newest.updating.clone() else { app.dialog = None; return };
+            let step = job.step();
+            if let Step::Failed(why) = step {
+                let (page, back) = ask(ui, "The update did not work", &[why.text(), "Your version is as it was before."], "Open the page", "Back");
+                if page { app.get_it(); }
+                if page || back { app.stop_update(); }
+                return;
+            }
+            middle_title(ui, "Updating");
+            let (words, part) = match step {
+                Step::Loading(n, all) => (format!("{:.1} of {:.1} MB", n as f32 / 1e6, all as f32 / 1e6), n as f32 / all.max(1) as f32),
+                Step::Asking => ("Looking for the download\u{2026}".into(), 0.0),
+                Step::Placing => ("Putting the new version in place\u{2026}".into(), 1.0),
+                _ => ("Starting the new version\u{2026}".into(), 1.0),
+            };
+            let (rect, r) = ui.allocate_exact_size(vec2(width, 10.0), Sense::hover());
+            r.widget_info(|| WidgetInfo::labeled(Role::ProgressIndicator, true, format!("{:.0} percent", part * 100.0)));
+            ui.painter().rect_filled(rect, 0, SHADE);
+            ui.painter().rect_filled(Rect::from_min_size(rect.min, vec2(width * part.clamp(0.0, 1.0), rect.height())), 0, GOLD);
+            middle_text(ui, &words);
+            middle_text(ui, "Your saved games and settings stay as they are. The launcher starts again by itself.");
+            let on = matches!(step, Step::Asking | Step::Loading(..));
+            if row_in_middle(ui, "stop", |ui| ui.add(quiet("Cancel").on(on))).clicked() { app.stop_update(); }
         }
         Dialog::Remove(id, name) => {
             let (yes, no) = ask(ui, &format!("Remove {name}?"), &[&format!("{name} leaves the game at once and cannot come back with the old invite."), "You get a new invite. Friends who are still to come need that one."], "Remove", "Back");
