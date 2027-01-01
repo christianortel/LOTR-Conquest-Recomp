@@ -287,7 +287,7 @@ unsafe fn f_007da360(c: &mut Cpu) {
     let players = r32(manager + 0x5554);
     let player = if players == 0 { 0 } else { r32(players) };
     if sampled {
-        if player != 0 { smooth_mouse(manager, player); controls::esc_goes_back(c, player); }
+        if player != 0 { smooth_mouse(manager, player); controls::esc_goes_back(c, player); controls::last_used(player); }
     } else {
         // The window is not active: nothing moves and no key stays down.
         for at in [0x44b4, 0x44b8, 0x44bc] { w32(manager + at, 0); }

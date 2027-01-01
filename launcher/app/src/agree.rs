@@ -5,11 +5,13 @@
 //! Only two of the game's files decide anything in a match: `Levels/<name>.PAK` (all
 //! objects, scripts, tables of attacks, animations and bodies of the level) and
 //! `Levels/level_info.dat` (levels and modes). The others are pictures, sound, films,
-//! texts and menus.
+//! texts and menus. A mod's files count instead of the game's, and so does a patch for a level
+//! (`.PAK.mini`) where there is one.
 //!
 //! A fingerprint is computed when it is needed and remembered with the size and time
 //! of its file in `user/launcher-checked.txt`, which can be deleted at any time.
 
+use conquest_overlay::Active;
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
@@ -34,6 +36,7 @@ pub struct Checker {
     program: PathBuf,
     notes: PathBuf,
     folder: Mutex<PathBuf>,
+    mods: Mutex<Active>,
     known: Mutex<HashMap<String, Entry>>,
     /// Files being read by a thread, and those that could not be read.
     busy: Mutex<HashSet<String>>,
@@ -45,10 +48,13 @@ impl Checker {
     /// `program`: the game's program; `notes`: where to remember.
     pub fn new(program: PathBuf, notes: PathBuf, wake: crate::Wake) -> Self {
         let known = std::fs::read_to_string(&notes).unwrap_or_default().lines().filter_map(line).collect();
-        Self { program, notes, folder: Mutex::default(), known: Mutex::new(known), busy: Mutex::default(), failed: Mutex::default(), wake }
+        Self { program, notes, folder: Mutex::default(), mods: Mutex::default(), known: Mutex::new(known), busy: Mutex::default(), failed: Mutex::default(), wake }
     }
     /// Where the game's files are.
     pub fn set_folder(&self, folder: &Path) { *self.folder.lock().unwrap() = folder.into(); }
+
+    /// The mods that are on: the game reads their files instead.
+    pub fn set_mods(&self, mods: Active) { *self.mods.lock().unwrap() = mods; }
 
     /// The build of the game's program, all 0 if there is none. Reads it if it is new,
     /// which takes a tenth of a second.
@@ -61,10 +67,10 @@ impl Checker {
     pub fn level(self: &Arc<Self>, map: &str) -> Level {
         // The name may come from another PC. Only names in the list become paths.
         let Some(map) = crate::maps::map(map) else { return Level::Unknown };
-        let folder = self.folder.lock().unwrap().join("Levels");
+        let files = self.mods.lock().unwrap().level(&self.folder.lock().unwrap(), map.id);
         let mut whole = Sha256::new();
         let mut working = false;
-        for path in [folder.join(format!("{}.PAK", map.id)), folder.join("level_info.dat")] {
+        for path in files {
             let Some(s) = stamp(&path) else { return Level::Unknown };
             if self.failed.lock().unwrap().get(&name(&path)) == Some(&s) { return Level::Unknown; }
             match self.known(&path, s) {
@@ -219,6 +225,13 @@ mod tests {
         assert_eq!(settled(&again, "Shire"), Level::Known(first));
         std::fs::write(d.join("Levels/level_info.dat"), b"lisp").unwrap();
         assert!(matches!(settled(&again, "Shire"), Level::Known(x) if x != first));
+        // Mods: one that changes the level, and one that only looks different.
+        for f in ["mods/a/Levels/Shire.PAK", "mods/b/Flash/x.dds"] { let p = d.join(f); std::fs::create_dir_all(p.parent().unwrap()).unwrap(); std::fs::write(p, [5; 7]).unwrap(); }
+        let plain = settled(&again, "Shire");
+        again.set_mods(Active::read(&d, "b"));
+        assert_eq!(settled(&again, "Shire"), plain);
+        again.set_mods(Active::read(&d, "a | b"));
+        assert!(matches!(settled(&again, "Shire"), Level::Known(x) if Level::Known(x) != plain));
         // What it remembered may be damaged.
         std::fs::write(d.join("user/launcher-checked.txt"), "1 2\n; x\n1 2 zz 4 name\n-1 5 0011223344556677 1 n\n1 2 \u{e4}\u{e4}\u{e4}\u{e4}\u{e4}\u{e4}\u{e4}\u{e4} 4 x").unwrap();
         assert!(checker(&d).0.known.lock().unwrap().is_empty());

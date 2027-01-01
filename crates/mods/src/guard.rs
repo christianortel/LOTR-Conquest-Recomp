@@ -681,7 +681,7 @@ unsafe fn no_level(name: u32, mode: u32) -> Option<&'static str> {
     let name = text(name);
     // The campaign writes one of them with a capital letter, the list does not.
     let Some(level) = (0..count).map(|n| levels + n * 0x30).find(|&l| text(l).eq_ignore_ascii_case(&name)) else { return Some("a level that the game does not have") };
-    if ["BIN", "PAK"].iter().any(|kind| !std::path::Path::new(&format!("Levels/{name}.{kind}")).exists()) { return Some("a level without its files"); }
+    if !conquest_runtime::levels::there(&name) { return Some("a level without its files"); }
     let has = match MISSIONS.iter().find(|m| m.0 == mode) {
         Some((_, missions)) => missions.contains(&name.to_ascii_lowercase().as_str()),
         // The modes of a level are bits, in the order of the list of modes.

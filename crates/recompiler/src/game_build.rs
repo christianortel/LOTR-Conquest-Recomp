@@ -27,7 +27,7 @@ fn main() {
     std::fs::write(&path, [resource::entry(0, 0, &[]), resource::version("Conquest Rust")].concat()).unwrap();
     println!("cargo:rustc-link-arg-bins={}", path.display());
     let mut files = Vec::new();
-    for name in ["cpu", "link", "pe", "runtime", "mods", "tunnel", "meet"] { sources(name, &std::path::Path::new(CRATES).join(name), &mut files); }
+    for name in ["cpu", "link", "pe", "overlay", "runtime", "mods", "tunnel", "meet"] { sources(name, &std::path::Path::new(CRATES).join(name), &mut files); }
     let mut parts: Vec<_> = std::fs::read_dir("..").unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.starts_with("code")).collect();
     parts.push("game".into());
     for name in parts { sources(&name, &std::path::Path::new("..").join(&name).join("src"), &mut files); }

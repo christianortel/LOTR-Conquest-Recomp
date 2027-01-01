@@ -5,6 +5,7 @@
 # The folder is emptied first. Then it holds the program's copy, log.txt (every line with its second)
 # and exit.txt ("exit 0", or why it was stopped); for the game also user/ with saves and pictures.
 #   PROFILE=<folder>   the game's user folder to begin with
+#   BESIDE=<folder>    files to put beside the program, such as conquest.ini and mods
 #   CONQUEST_PLAY, CONQUEST_PICTURES, CONQUEST_ONLINE ..   see "Work on it" in the source's README
 # While the player's own game or launcher runs nothing is started, and a run under way is stopped at
 # once: a test must never cost him speed or his place in a match. Stopped is only what was started
@@ -46,6 +47,7 @@ name="$(basename "$program")"
 [ "$name" != "Conquest Rust.exe" ] || name=conquest.exe # that name is for the player's own, see player_plays
 cp "$program" "$name" || exit 2
 [ -z "${PROFILE:-}" ] || cp -r "$PROFILE" user
+[ -z "${BESIDE:-}" ] || cp -rl "$BESIDE"/. . || exit 2
 
 make_room
 # Every line gets its second. The folders of the game and of its user files are left out: the same

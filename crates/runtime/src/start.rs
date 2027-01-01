@@ -39,6 +39,7 @@ fn start(program: &'static Program) -> Result<i32, String> {
     screen::use_real_pixels();
     let home = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default();
     settings::load(&home);
+    crate::overlay::load(&home, &settings::settings().mods);
     let dir = find_game(program, &home)?;
     let user = home.join("user");
     // For tests: the game's two programs from another folder; and no access to their code,
@@ -155,6 +156,7 @@ fn start(program: &'static Program) -> Result<i32, String> {
     log(program.build);
     log(format!("{} functions, entry {:#010x}, game folder {}", program.table.len(), program.entry, dir.display()));
     odd.iter().for_each(log);
+    crate::overlay::note();
     if program.is_game() { check_files(&dir, &user)?; }
     unsafe {
         for image in &images[1..] {
@@ -213,6 +215,7 @@ fn check_files(dir: &Path, user: &Path) -> Result<(), String> {
         levels.entry(level.to_string()).or_default()[half] = size(&file.path());
         if ends_early(&file.path(), half == 0) { cut.push(format!("levels/{name}")); }
     }
+    for (name, file) in crate::overlay::active().levels() { if ends_early(file, name.ends_with(".bin")) { cut.push(format!("{name} (of a mod)")); } }
     log(format!("levels, bytes of .bin and .pak: {}", levels.iter().map(|(n, s)| format!("{n} {} {}", s[0], s[1])).collect::<Vec<_>>().join(", ")));
     if !cut.is_empty() { log(format!("{CUT}{}", cut.join(", "))); }
     let mut halves: Vec<String> = levels.iter().flat_map(|(n, s)| [(".bin", s[0]), (".pak", s[1])].into_iter().filter(|x| x.1 == 0).map(move |x| format!("levels/{n}{}", x.0)))
@@ -279,6 +282,7 @@ fn tell_why(path: &Path) {
         message += &format!("\n\nFiles that look incomplete:\n{}", files.split(", ").take(8).collect::<Vec<_>>().join("\n"));
     }
     if let Some((_, file)) = text.lines().rev().find_map(|l| l.split_once(system::UNREAD)) { message += &format!("\n\nWindows could not read:\n{file}"); }
+    if let Some((_, mods)) = text.lines().find_map(|l| l.split_once(crate::overlay::ON)) { message += &format!("\n\nMods were on: {mods}. Try it without them."); }
     screen::tell(TITLE, &message, 0x10);
 }
 

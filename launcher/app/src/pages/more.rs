@@ -6,6 +6,7 @@ use crate::net::Topic;
 use crate::parts::*;
 use crate::settings::{BUTTONS, File, PADS, pads, set_pad};
 use crate::theme::*;
+use conquest_overlay::Mod;
 use egui::{Margin, Rect, Ui, pos2, vec2};
 
 // ---- settings ----
@@ -14,7 +15,7 @@ use egui::{Margin, Rect, Ui, pos2, vec2};
 const WIDE: f32 = 290.0;
 
 pub fn settings(app: &mut App, ui: &mut Ui, section: Section, new: bool, place: Rect) {
-    let all = [(Section::Display, "Display"), (Section::Controls, "Controls"), (Section::Sound, "Sound and language"), (Section::Network, "Playing together"), (Section::Files, "Game files")];
+    let all = [(Section::Display, "Display"), (Section::Controls, "Controls"), (Section::Sound, "Sound and language"), (Section::Network, "Playing together"), (Section::Mods, "Mods"), (Section::Files, "Game files")];
     let tabs = |app: &mut App, ui: &mut Ui, width: f32| for (s, word) in all { if side_tab(ui, word, s == section, width).clicked() { app.go(Page::Settings(s)); } };
     let plate = Plate { margin: Margin { left: 26, right: 40, top: 16, bottom: 16 }, ..ON_MAP };
     if place.width() < TWO {
@@ -49,6 +50,7 @@ fn section_page(app: &mut App, ui: &mut Ui, section: Section) {
         Section::Controls => controls(app, ui),
         Section::Sound => sound(app, ui),
         Section::Network => network(app, ui),
+        Section::Mods => mods(app, ui),
         Section::Files => return files(app, ui),
     }
     if app.not_saved { say(ui, Kind::Warn, |ui| text(ui, "This could not be saved. Conquest Rust needs a folder it may write to.")); }
@@ -248,6 +250,46 @@ fn files(app: &mut App, ui: &mut Ui) {
     let user = app.out.home().join("user").display().to_string();
     rule(ui);
     if setting(ui, "Saved games and settings", &user, BUTTON, |ui| ui.add(button("Open the folder")).clicked()) { app.out.open(&user); }
+}
+
+/// "levels and sounds"
+fn brings(m: &Mod) -> String {
+    let words: Vec<&str> = m.parts().iter().zip(["levels", "menu pictures", "sounds", "films"]).filter(|p| *p.0 > 0).map(|p| p.1).collect();
+    match &words[..] { [] => String::new(), [one] => one.to_string(), [first @ .., last] => format!("{} and {last}", first.join(", ")) }
+}
+fn mods(app: &mut App, ui: &mut Ui) {
+    h2(ui, "Mods");
+    dim(ui, "Changes that other players have made for the game. Your own copy of the game stays as it is. Only use mods from people you trust.");
+    const BUTTON: f32 = 200.0;
+    rule(ui);
+    if setting(ui, "Add a mod", "Unpack it and put its folder in there. Then look again.", BUTTON, |ui| ui.add(button("Open the folder")).clicked()) { app.open_mods(); }
+    if row(ui, |ui| ui.add(button("Look again"))).clicked() { app.look_at_mods(); }
+    let on = app.mods_on();
+    let place = |m: &Mod| on.iter().position(|n| n.to_lowercase() == m.folder.to_lowercase());
+    if app.mods.is_empty() { say(ui, Kind::Note, |ui| text(ui, "You have no mods yet.")); }
+    let mut change = None;
+    for m in &app.mods {
+        rule(ui);
+        let mut about = m.about.clone();
+        let mut add = |s: String| { if !about.is_empty() { about += if about.ends_with(['.', '!', '?']) { " " } else { ". " }; } about += &s; };
+        if m.is_empty() {
+            add("There is nothing in this folder that the game can read.".into());
+            setting(ui, &m.name, &about, SWITCH, |_| ());
+            continue;
+        }
+        add(format!("Changes {}.", brings(m)));
+        if !m.author.is_empty() { add(format!("By {}.", m.author)); }
+        if m.decides() { add("In a match everybody needs it.".into()); }
+        let title = if m.version.is_empty() { m.name.clone() } else { format!("{} {}", m.name, m.version) };
+        let now = place(m);
+        let mut is = now.is_some();
+        ui.push_id(&m.folder, |ui| if setting(ui, &title, &about, SWITCH, |ui| switch(ui, &mut is, &title).changed()) { change = Some((m.folder.clone(), is)); });
+        // The one that was switched on last counts.
+        if let Some(by) = app.mods.iter().filter(|o| place(o) > now && now.is_some()).find(|o| o.shared(m) > 0) {
+            say(ui, Kind::Warn, |ui| text(ui, &format!("{} changes some of the same files, and there it counts. To change that, switch this one off and on again.", by.name)));
+        }
+    }
+    if let Some((folder, on)) = change { app.switch_mod(&folder, on); }
 }
 
 // ---- help ----

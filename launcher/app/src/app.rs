@@ -1,5 +1,6 @@
 //! What the launcher knows and decides. The pages only show it.
 
+use conquest_overlay::{Active, Mod};
 use crate::files::{Report, Verdict};
 use crate::game::{Battle, End, Games, Said, Start};
 use crate::game_art::{GameArt, draw::Backdrop};
@@ -15,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Section { Display, Controls, Sound, Network, Files }
+pub enum Section { Display, Controls, Sound, Network, Mods, Files }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Page {
@@ -227,6 +228,9 @@ pub struct App {
     /// The same for a report, also after it was seen.
     pub ended: Option<End>,
     pub start_trouble: Option<String>,
+    /// All mods in their folder, and whether those that are on change levels.
+    pub mods: Vec<Mod>,
+    pub mods_decide: bool,
     pub newest: Newest,
 
     pub screen: ((u32, u32, u32), Vec<(u32, u32)>),
@@ -264,13 +268,41 @@ impl App {
         let known = if out.download_page().is_empty() { None } else { News::kept(&own("newest")) };
         // What it is playing is not known any more; its connection ended with the old launcher.
         let started = games.runs_already().then_some(Start::Alone);
-        Self {
+        let mut app = Self {
+            mods: vec![], mods_decide: false,
             out, net, games, page: if first { Page::Files } else { Page::Home }, dialog: None, wishes: Wishes::default(),
             files: None, look, nothing_found: false, choosing: None, art, backdrop: Backdrop::default(), first,
             name_form: name, name_missing: false, name_odd: false, form, hosted: None, visited: None, ending: None, typed: String::new(), join_trouble: None,
             started, begun: std::time::Instant::now(), said: None, last_end: None, ended: None, start_trouble: None, newest: Newest { known, ..Newest::default() },
             screen, settings, saved: None, not_saved: false, log: Lines::default(), awake: false, listening: false,
-        }
+        };
+        app.look_at_mods();
+        app
+    }
+
+    /// Reads their folder again: the player may have put something there.
+    pub fn look_at_mods(&mut self) {
+        self.settings.port.refresh();
+        let home = self.out.home();
+        self.mods = conquest_overlay::all(&home);
+        let on = Active::read(&home, self.settings.port.get("mods"));
+        self.mods_decide = on.decides();
+        self.net.mods(on);
+    }
+    pub fn mod_on(&self, folder: &str) -> bool { self.mods_on().iter().any(|n| n.to_lowercase() == folder.to_lowercase()) }
+    /// Folders of those that are on, in the order they count.
+    pub fn mods_on(&self) -> Vec<String> { conquest_overlay::chosen(self.settings.port.get("mods")) }
+    pub fn switch_mod(&mut self, folder: &str, on: bool) {
+        self.settings.port.refresh();
+        let line = conquest_overlay::with(self.settings.port.get("mods"), folder, on);
+        self.not_saved = !self.settings.port.set("mods", &line);
+        self.look_at_mods();
+    }
+    /// Where they belong. Made when the player wants to see it.
+    pub fn open_mods(&mut self) {
+        let folder = self.out.home().join(conquest_overlay::FOLDER);
+        self.not_saved = std::fs::create_dir_all(&folder).is_err();
+        if !self.not_saved { self.out.open(&folder.display().to_string()); }
     }
 
     pub fn name(&self) -> String { clean_name(self.settings.own.get("name"), NAME) }
@@ -292,6 +324,7 @@ impl App {
         if page == Page::Name { self.name_form = self.name(); (self.name_missing, self.name_odd) = (false, false); }
         if page == Page::Host && self.form.name.trim().is_empty() { self.form.name = clean_name(&format!("{}'s game", self.name()), 24); }
         if let Page::Settings(_) = page { self.settings.port.refresh(); self.settings.game.refresh(); }
+        if matches!(page, Page::Settings(Section::Mods) | Page::Host) { self.look_at_mods(); }
         if page != Page::Report { self.saved = None; }
         if self.newest.asking.is_none() { self.newest.looked = None; }
         self.form.see_rules = false;
@@ -414,6 +447,7 @@ impl App {
     fn start(&mut self, how: Start, net: &str) {
         self.start_trouble = None;
         self.last_end = None;
+        self.look_at_mods();
         match self.games.start(&how, &self.name(), net) {
             Ok(()) => { self.started = Some(how); self.begun = std::time::Instant::now(); self.said = Some(Said::Starting); }
             Err(e) => self.start_trouble = Some(e),

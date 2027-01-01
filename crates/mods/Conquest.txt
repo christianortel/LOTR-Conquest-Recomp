@@ -96,6 +96,13 @@ patch 008a069c 74 7E -> 90 90       # default keys from user/input.xml, if there
 
 wrap 00725534                       # "play as hero?" also takes A, D and the key of the class and map screen
 wrap 00731216                       # shows a question of the HUD: "play as hero?" with its keys
+wrap 00730074                       # what a text calls an action: the picture of a button, while a controller is used
+wrap 0072fe1a                       # puts it into the text: one stick in the place of four keys for walking
+wrap 007303c7                       # a line of the list of moves: the buttons in letters
+wrap 00700ca8                       # begins to read a film: whether it is the HUD
+wrap 00748a8a                       # a picture of a film: remembers the buttons
+wrap 0087603a                       # a texture by its name: the HUD's buttons are not there, so that a file is read
+wrap 008b2635                       # what is drawn for it: nothing, as before, while the keyboard is used
 
 # --- words in the menus; see src/words.rs ---
 wrap 0041e417                       # text by its hash: "Online Game" where the game says "Local Game"

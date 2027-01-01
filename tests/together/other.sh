@@ -7,6 +7,7 @@
 # host reads it in the lobby (look at host/user/picture-*.png of the last seconds).
 # Takes 4 minutes and 2 GB on the disk for the game files of both, which are copied once to
 # runs/other-files.
+#   MODS=yes      the two have the game's own files, and a mod that changes the level
 #   PACE, LOBBY: see journey.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 source "$here/journey.sh"
@@ -36,15 +37,25 @@ guest_starts() {
     at=$((out * 1000)); press close # after the host: he is gone already, and nobody waits for him
     (
         export CONQUEST_ONLINE="$NET.$((SUBNET + 5)).1" CONQUEST_PLAY="$keys" PROFILE="$here/profile" CONQUEST_PICTURES="$times" CONQUEST_ANYWAY=1
-        exec bash "$here/real.sh" "$D/guest" $((out + 60)) "$HOST" "$(cygpath -w "$RUNS/other-files")"
+        [ -z "${MODS:-}" ] || export BESIDE="$D/mod"
+        exec bash "$here/real.sh" "$D/guest" $((out + 60)) "$HOST" "$(cygpath -w "$GUEST_FILES")"
     ) > "$D/guest.txt" 2>&1 &
 }
 
-begin other
+# The same by a mod: the folder that is put beside both programs.
+other_mod() {
+    mkdir -p "$D/mod/mods/Another Isengard/Levels" && cp "$GAME_DIR/Levels/Isengard.PAK" "$D/mod/mods/Another Isengard/Levels/" || return 1
+    chmod u+w "$D/mod/mods/Another Isengard/Levels/Isengard.PAK" && printf 'another' >> "$D/mod/mods/Another Isengard/Levels/Isengard.PAK"
+    printf 'mods = Another Isengard\r\n' > "$D/mod/conquest.ini"
+    mkdir -p "$D/mod-ben/Ben" && cp -rl "$D/mod/mods" "$D/mod-ben/Ben/" # his launcher's folder, which writes its own conquest.ini
+}
+
+begin "other${MODS:+-mods}"
 HOST="${1:-$PLAY_DIR/Conquest Rust.exe}" SUBNET=60 END=close PACE="${PACE:-130}" INVITE="$D/host/user/clipboard.txt"
 copies=(host guest) GUEST="$HOST"
 FRIEND="$(friend_exe)" && [ -x "$FRIEND" ] || die "friend.exe could not be built"
-check "the guest's files are there" other_files
+GUEST_FILES="$RUNS/other-files"
+if [ -n "${MODS:-}" ]; then GUEST_FILES="$GAME_DIR"; check "the mod is made" other_mod; else check "the guest's files are there" other_files; fi
 [ $FAILED = 0 ] || finish
 take_place
 host_starts
@@ -54,7 +65,8 @@ check "his invite is in the clipboard" wait_for 40 test -s "$INVITE"
 [ $FAILED = 0 ] || { stop_all; finish; }
 cp "$INVITE" "$D/guest/user/clipboard.txt"
 G="$D/guest/log.txt"
-export LAUNCHER_GAME="$(cygpath -m "$RUNS/other-files")"
+export LAUNCHER_GAME="$(cygpath -m "$GUEST_FILES")"
+[ -z "${MODS:-}" ] || export BESIDE="$D/mod-ben" LINES_Ben="mods = Another Isengard"
 friend_joins 0 60
 check "the guest gets into the lobby" wait_for 40 has "$G" "joining: after .* there is a place"
 check "he has to leave when the battlefield is chosen" wait_for $((LOBBY + 20)) has "$G" "other files for .* than the host has"

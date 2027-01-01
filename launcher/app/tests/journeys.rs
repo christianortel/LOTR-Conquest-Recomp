@@ -1064,6 +1064,30 @@ fn a_list_with_mouse_and_keys() {
 
 /// Whoever goes through the settings with the keyboard goes on from the part chosen last.
 #[test]
+fn mods_are_switched_on_and_off() {
+    let (app, w) = launcher("mods", false);
+    let home = w.borrow().home.clone();
+    let mut h = sit_down(app);
+    click(&mut h, "Settings");
+    click(&mut h, "Mods");
+    assert!(sees(&h, "You have no mods yet."));
+    click(&mut h, "Open the folder");
+    assert!(home.join("mods").is_dir() && w.borrow().opened.last().is_some_and(|o| o.ends_with("mods")));
+    for f in ["Leaves/Levels/Shire.BIN", "Riders/Levels/Shire.PAK"] { let p = home.join("mods").join(f); std::fs::create_dir_all(p.parent().unwrap()).unwrap(); std::fs::write(p, "x").unwrap(); }
+    click(&mut h, "Look again");
+    h.run_steps(3);
+    for (name, line, decide) in [("Leaves", "mods = Leaves", false), ("Riders", "mods = Leaves | Riders", true), ("Leaves", "mods = Riders", true)] {
+        h.get_by_role_and_label(Role::Switch, name).click();
+        h.run_steps(3);
+        let ini = std::fs::read_to_string(home.join("conquest.ini")).unwrap();
+        assert!(ini.lines().any(|l| l.trim_end() == line), "{line}: {ini}");
+        assert_eq!(h.state().app.mods_decide, decide);
+    }
+    // Another launcher knows it.
+    assert!(again(&w).mod_on("riders"));
+}
+
+#[test]
 fn the_keyboard_stays_at_the_part_of_the_settings() {
     let (app, _) = launcher("parts", false);
     let mut h = sit_down(app);
@@ -1077,7 +1101,7 @@ fn the_keyboard_stays_at_the_part_of_the_settings() {
     h.key_press(Key::Tab);
     h.run_steps(4);
     let now = h.query_all(kittest_focused()).next().and_then(|n| n.accesskit_node().label());
-    assert_eq!(now.as_deref(), Some("Game files"));
+    assert_eq!(now.as_deref(), Some("Mods"));
 }
 
 /// An address that means nothing outside the home does not get into an invite.

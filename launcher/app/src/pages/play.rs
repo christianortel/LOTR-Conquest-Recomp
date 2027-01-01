@@ -32,6 +32,7 @@ pub fn host(app: &mut App, ui: &mut Ui, place: Rect) {
         ui.add_space(6.0);
         text_sized(ui, app.mode().say(), 18.0, TEXT);
         if !next { small(ui, "Campaign for two: press Play alone, then Multiplayer, Online Game, Create Game, War of the Ring."); }
+        if app.mods_decide { say(ui, Kind::Note, |ui| text(ui, "You have mods on that change levels. Everybody who joins needs the same ones.")); }
         if let Some(t) = app.form.trouble.clone() {
             ui.add_space(4.0);
             if told(ui, Kind::Bad, &t.title, &t.text, |_| ()) { app.form.trouble = None; }
@@ -587,7 +588,8 @@ fn found(app: &mut App, ui: &mut Ui, painting_high: f32) {
         return;
     }
     if app.other_files() {
-        say(ui, Kind::Bad, |ui| { text(ui, "Your game files are different"); small(ui, &other_files(&f.battle.place(), &f.host, app.may_try())); });
+        say(ui, Kind::Bad, |ui| { text(ui, "Your game files are different"); small(ui, &other_files(&f.battle.place(), &f.host, app.may_try(), app.mods_decide)); });
+        if app.mods_decide && ui.add(button("Look at my mods")).clicked() { app.go(Page::Settings(Section::Mods)); }
         if app.may_try() {
             let b = ui.add(main("Play anyway"));
             if let Some(v) = &mut app.visited && !std::mem::replace(&mut v.offered, true) { b.scroll_to_me(None); }
@@ -603,8 +605,9 @@ fn found(app: &mut App, ui: &mut Ui, painting_high: f32) {
 }
 
 /// `try_it`: with a friend it may be tried, see `App::may_try`.
-fn other_files(place: &str, host: &str, try_it: bool) -> String {
-    let what = if try_it { "You can still try it. If you see different things or a game stops, both of you need the game\u{2019}s original files." } else { "Everybody needs the game\u{2019}s original files. If one of you has changed them, put the original ones back." };
+fn other_files(place: &str, host: &str, try_it: bool, mods: bool) -> String {
+    if mods { return format!("Your files for {place} are not the same as {host}\u{2019}s. You have mods on that change levels: everybody needs the same ones.{}", if try_it { " You can still try it, but you may see different things." } else { " Switch them off to join." }); }
+    let what = if try_it { "You can still try it. If you see different things or a game stops, both of you need the game\u{2019}s original files." } else { "Everybody needs the game\u{2019}s original files. If one of you has changed them or uses mods, go back to the original ones." };
     format!("Your files for {place} are not the same as {host}\u{2019}s. {what}")
 }
 
@@ -871,7 +874,7 @@ pub fn visit(app: &mut App, ui: &mut Ui, place: Rect) {
     let s = if lacks && !running {
         state(Kind::Bad, "Your copy lacks this battlefield", format!("Your copy of the game has no files for {}. You can wait here until {host} chooses another one.", named.0))
     } else if app.other_files() && !running {
-        state(Kind::Bad, "Your game files are different", format!("{} You can also wait here until {host} chooses another battlefield.", other_files(&named.0, &host, app.may_try())))
+        state(Kind::Bad, "Your game files are different", format!("{} You can also wait here until {host} chooses another battlefield.", other_files(&named.0, &host, app.may_try(), app.mods_decide)))
     } else if running {
         state(Kind::Ok, "The game is running", match &app.said {
             Some(Said::Loading(map)) => format!("Loading {}.", crate::maps::name_of(map)),

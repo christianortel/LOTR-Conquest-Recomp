@@ -10,6 +10,7 @@
 | `link` | What generated code may call |
 | `runtime` | Maps the image, binds imports, window, graphics, sound and file changes, crash reports |
 | `mods` | The port's changes to the game: `Conquest.txt` (addresses) and Rust functions |
+| `overlay` | Mods: which of their files the game reads instead of its own, for game and launcher |
 | `tunnel` | The connection between the players: invites, encryption, getting through routers |
 | `meet` | The meeting server (`conquest-meet`) and how to talk to it: [docs/meeting-server.md](meeting-server.md) |
 | `conformance` | Runs game instructions on the real CPU and in Rust, and compares |
@@ -51,7 +52,7 @@ bash tests/together/all.sh # real copies of the finished game play together, uns
 
 **Fingerprint.** Two players can only play together if their games have the same
 fingerprint. It is made of all sources of the game's program, so every change to
-`crates/{cpu,link,pe,runtime,mods,tunnel,meet}` or to the translation gives a new one;
+`crates/{cpu,link,pe,overlay,runtime,mods,tunnel,meet}` or to the translation gives a new one;
 a new version number alone does not. `build.sh` prints it. Where a program is proven to
 play exactly like an earlier one, `crates/recompiler/src/game_build.rs` has an entry
 that keeps the earlier fingerprint, and says when an entry may be added.
@@ -67,7 +68,7 @@ What a PC needs to build all this: [docs/BUILD.md](BUILD.md).
 | `CONQUEST_SIZE=3840x1080` | draw at this size whatever the monitor is |
 | `CONQUEST_PEEK=cd7fa8+5554` | print game variables whenever one changes; `+` follows a pointer |
 | `CONQUEST_READS=1`, `CONQUEST_TRACE_CALLS=1` | log file reads, or every system call (some 20000 lines a second) |
-| `CONQUEST_PLAY="3 UIAccept, 9 size 1920 1080, 20 close"` | press keys, move the mouse, change the resolution or close the window at given times (`crates/mods/src/play.rs`) |
+| `CONQUEST_PLAY="3 UIAccept, 9 size 1920 1080, 20 close"` | press keys, move the mouse, change the resolution or close the window at given times; `pad:` before an action presses the controller's button for it (`crates/mods/src/play.rs`) |
 | `CONQUEST_SOUND=none`, `CONQUEST_SOUND=fails` | as if there were no sound device, or as if the game's sound system did not start |
 | `CONQUEST_ROOM=100` | room for 100 objects and effects with shader values of their own per frame instead of 2048, to see what the port does when it gets short |
 | `CONQUEST_ONLINE=127.a.b.c` | play together, but only on this PC and at this address (for tests); `off`: no network at all. A quiet run without an address uses no network either |

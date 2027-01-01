@@ -34,6 +34,8 @@ pub struct Settings {
     /// Other controller buttons: name of the action, number of the button (0 if
     /// there is none of that name).
     pub controller: Vec<(String, u32)>,
+    /// The mods that are on, as conquest-overlay reads them.
+    pub mods: String,
 }
 
 /// In the order of the game's samples, from 1 on; 9 to 16 are the sticks.
@@ -101,6 +103,10 @@ language = English
 ; (class and map screen), UIPause.
 ; Buttons: A B X Y LB RB LT RT LS RS Start Back Up Down Left Right.
 controller =
+
+; Mods that are on: names of folders in the folder mods, with | between them. If two
+; bring the same file, the last one counts. The launcher has switches for them.
+mods =
 ";
 
 static SETTINGS: OnceLock<Settings> = OnceLock::new();
@@ -136,6 +142,7 @@ fn parse(text: &str) -> Settings {
             let n = BUTTONS.iter().position(|b| !b.is_empty() && b.eq_ignore_ascii_case(button.trim()));
             Some((action.trim().to_string(), n.map_or(0, |n| n as u32 + 1)))
         }).collect(),
+        mods: get("mods").unwrap_or("").to_string(),
     }
 }
 
@@ -148,8 +155,8 @@ fn missing(file: &[u8]) -> Option<String> {
     };
     if file.contains(&0) { return None; }
     let end = if file.ends_with(b"\n") || file.is_empty() { "" } else { "\n" };
-    let about: String = ["picture", "antialiasing", "shadows"].iter().filter(|key| !file.split(|&b| b == b'\n').any(|l| named(l, key)))
-        .filter_map(|key| DEFAULT.split("\n\n").find(|p| p.contains(&format!("\n{key} =")))).map(|p| format!("\n{p}\n")).collect();
+    let about: String = ["picture", "antialiasing", "shadows", "mods"].iter().filter(|key| !file.split(|&b| b == b'\n').any(|l| named(l, key)))
+        .filter_map(|key| DEFAULT.split("\n\n").find(|p| p.contains(&format!("\n{key} =")))).map(|p| format!("\n{}\n", p.trim_end())).collect();
     if about.is_empty() { return None; }
     let lines = end.to_string() + &about;
     // As the rest of the file ends its lines.
@@ -183,13 +190,13 @@ mod tests {
     fn a_file_of_an_older_version() {
         // As 0.3.0 left it: all lines but these.
         let about = super::DEFAULT.split("\n\n").find(|p| p.contains("\npicture")).unwrap();
-        let old = ["picture", "antialiasing", "shadows"].iter().fold(super::DEFAULT.to_string(), |t, k| { let p = super::DEFAULT.split("\n\n").find(|p| p.contains(&format!("\n{k} ="))).unwrap(); t.replace(&format!("{p}\n\n"), "") }).replace("sound = yes", "sound = no").replace('\n', "\r\n");
-        assert!(["picture =", "antialiasing =", "shadows ="].iter().all(|k| !old.contains(k)));
+        let old = ["picture", "antialiasing", "shadows", "mods"].iter().fold(super::DEFAULT.to_string(), |t, k| { let p = super::DEFAULT.split("\n\n").find(|p| p.contains(&format!("\n{k} ="))).unwrap(); t.replace(&format!("{p}\n\n"), "").replace(&format!("\n\n{p}"), "\n") }).replace("sound = yes", "sound = no").replace('\n', "\r\n");
+        assert!(["picture =", "antialiasing =", "shadows =", "mods ="].iter().all(|k| !old.contains(k)));
         let new = old.clone() + &missing(old.as_bytes()).unwrap();
         assert!(new.contains(&about.replace('\n', "\r\n")) && !new.replace("\r\n", "").contains(['\r', '\n']));
         assert!(parse(&new).picture.is_infinite() && !parse(&new).sound);
         // Once only, and never where the player has a line of his own.
-        for has in [&new[..], super::DEFAULT, "picture = 16:9\nantialiasing = fast\nshadows = 4096", "a = 1\r\n  Picture=21:9\r\n; Antialiasing = x\r\nShadows=1"] { assert_eq!(missing(has.as_bytes()), None, "{has}"); }
+        for has in [&new[..], super::DEFAULT, "picture = 16:9\nantialiasing = fast\nshadows = 4096\nmods = a", "a = 1\r\n  Picture=21:9\r\n; Antialiasing = x\r\nShadows=1\r\n;mods ="] { assert_eq!(missing(has.as_bytes()), None, "{has}"); }
         assert!(missing(b"; picture = 21:9\nshadows = 1\n").is_some_and(|t| t.contains("antialiasing = off") && !t.contains("picture =") && !t.contains("shadows =")));
         assert_eq!(missing(b"s\0o\0u\0n\0d\0"), None);
         // The end of the last line may be missing, and some editors write other ends.

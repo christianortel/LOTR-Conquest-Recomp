@@ -2,6 +2,7 @@
 //! its imports to the real system, and dispatches indirect calls.
 
 pub mod bridge;
+pub mod buttons;
 mod campaign;
 mod clipboard;
 mod firewall;
@@ -10,9 +11,10 @@ pub mod graphics;
 pub mod hosting;
 mod imports;
 pub mod joining;
-mod levels;
+pub mod levels;
 mod net;
 pub mod online;
+pub mod overlay;
 mod picture;
 pub mod screen;
 mod seh;

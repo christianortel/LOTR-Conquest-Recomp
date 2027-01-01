@@ -92,6 +92,10 @@ pub unsafe fn press(manager: u32, player: u32) {
             wf32(newest + 0x1a0, rf32(newest + 0x1a0) + s.speed.1 * dt);
         } else if let Some(at) = f_key(&s.name).and_then(|code| special(manager, code)) {
             samples.clone().for_each(|s| w8(s + at, 0xff));
+        } else if let Some(name) = s.name.strip_prefix("pad:") {
+            // The first controller's buttons, as if it were there.
+            let found = super::entries(player + 0x10).find(|&e| r8(e + 4) == 3 && r32(e) == hash(name));
+            if let Some(e) = found { samples.clone().for_each(|s| w8(s + 0x120 + r32(e + 8), 0xff)); }
         } else if let Some(e) = find(player, s.action) {
             let code = r32(e + 8);
             let at = match r8(e + 4) { 2 => Some(0x184 + code), _ if code < 0x100 => Some(code), _ => special(manager, code) };
@@ -113,7 +117,7 @@ pub unsafe fn observe(manager: u32, player: u32) {
                 format!("average speed {:.1} {:.1} counts per second, as a stick {:.4} {:.4}, over {} frames", s.sums[0] / n, s.sums[1] / n, s.sums[2] / n, s.sums[3] / n, s.frames)
             } else {
                 let state = |s: u8| match s { 0 => "released", 1 => "up", 2 => "pressed", 3 => "held", _ => "?" };
-                if s.seen.is_empty() { "has no key".into() } else { s.seen.iter().map(|&(v, n)| format!("{} {n}x", state(v))).collect::<Vec<_>>().join(", ") }
+                if s.seen.is_empty() { if s.name.starts_with("pad:") { "done" } else { "has no key" }.into() } else { s.seen.iter().map(|&(v, n)| format!("{} {n}x", state(v))).collect::<Vec<_>>().join(", ") }
             };
             conquest_runtime::log(format!("play {} after {} s: {text}", s.name, s.from));
             s.frames = u32::MAX;

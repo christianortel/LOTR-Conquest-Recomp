@@ -287,7 +287,7 @@ unsafe fn missing_of(record: u32, map: &str, mode: &str) -> Option<&'static str>
         (Some(l), Some(m)) if m < 32 && r32(l + 0x2c) >> m & 1 != 0 => {
             // From here on the game compares the name letter by letter.
             core::ptr::copy_nonoverlapping(l as *const u8, record as *mut u8, 32);
-            ["BIN", "PAK"].iter().any(|kind| !std::path::Path::new(&format!("Levels/{map}.{kind}")).exists()).then_some("The files of this map are missing.")
+            (!conquest_runtime::levels::there(&map)).then_some("The files of this map are missing.")
         }
         _ => Some("This map cannot be played in this mode."),
     }

@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.4.3" src="https://img.shields.io/badge/version-0.4.3-c9a227">
+  <img alt="Version 0.5.0" src="https://img.shields.io/badge/version-0.5.0-c9a227">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2b5797">
   <img alt="Written in Rust" src="https://img.shields.io/badge/written%20in-Rust-8a3b12">
   <a href="https://discord.gg/FnmYZBuXJg"><img alt="Discord" src="https://img.shields.io/badge/Discord-find%20a%20match-5865F2"></a>
@@ -36,6 +36,8 @@
 - **The campaign for two** over the internet.
 - **A launcher** that finds your game, shows the battlefields, plays the music from your copy of the game and helps when something does not work.
 - **Today's screens:** ultrawide up to 32:9, high frame rates, distant objects stay visible longer. Anti-aliasing and even sharper shadows if you want them; both are off at first.
+- **Mods:** put a mod's folder into `mods` and switch it on in the launcher. Your game's own files are never changed. [How it works, and how to make one](docs/MODS.md).
+- **Button pictures for controllers:** hints and battle screens show the Xbox buttons while you play with a controller.
 - **One click to update:** the launcher tells you about a new version and brings it when you press "Update".
 - **The game you remember:** damage, speeds and the soldiers' decisions are meant to stay as in 2009.
 
@@ -140,7 +142,7 @@ sound and network. The original machine code is never run.
 | [`launcher/`](launcher) | the launcher |
 | [`compare/`](compare), [`tests/`](tests) | checks of the translation, and real games of several players on one PC |
 | [`ghidra/`](ghidra) | exports from Ghidra what the recompiler needs |
-| [`docs/`](docs) | [building](docs/BUILD.md), [playing](docs/PLAYING.md), [developing](docs/DEVELOPING.md), [meeting server](docs/meeting-server.md) |
+| [`docs/`](docs) | [building](docs/BUILD.md), [playing](docs/PLAYING.md), [mods](docs/MODS.md), [developing](docs/DEVELOPING.md), [meeting server](docs/meeting-server.md) |
 
 The game's program, its data and the code translated from it are not in this repository.
 

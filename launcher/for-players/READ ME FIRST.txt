@@ -1,5 +1,5 @@
 The Lord of the Rings: Conquest Recompilation
-Version 0.4.3, 31 December 2026
+Version 0.5.0, 31 December 2026
 
 This is a fan project. It brings the game of 2009 back to life on today's PCs,
 with matches and the campaign for two over the internet. It is free, and it is
@@ -95,6 +95,19 @@ SMOOTHER EDGES AND SHARPER SHADOWS
 The game of 2009 has neither, and both are off at first. In the launcher choose
 Settings, Display: "Smooth edges (anti-aliasing)" and "Sharpness of the
 shadows". If the game becomes slow, choose less.
+
+PLAY WITH A CONTROLLER
+While you play with one, the game shows pictures of its buttons, in hints and on
+the battle's screens. They are the Xbox pictures from your own copy of the game.
+As soon as you use the keyboard again, the names of the keys come back.
+
+MODS
+A mod is a folder with changed files. Put it into the folder "mods" beside the
+launcher, then switch it on in Settings, "Mods". Your game's own files are never
+changed: switch the mod off, and everything is as before. Who plays together
+with a mod that changes a battlefield needs the same mod. Take mods only from
+people you trust. How to make one:
+github.com/christianortel/LOTR-Conquest-Recomp/blob/main/docs/MODS.md
 
 VERY WIDE SCREENS
 If you like black borders at the sides better than a very wide picture: in the

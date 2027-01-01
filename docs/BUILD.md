@@ -6,7 +6,7 @@ Two programs come out: `Conquest Rust.exe` (the game, 32-bit) and
 
 ## 1. What a PC needs
 
-The versions are those of the PC where 0.4.3 was built. Newer ones will probably
+The versions are those of the PC where 0.5.0 was built. Newer ones will probably
 do, except where it says so.
 
 | Needed | Version used | Where from |
@@ -14,7 +14,7 @@ do, except where it says so.
 | Windows 10 or 11, 64-bit, 16 GB of memory, 20 GB free | Windows 11 | |
 | Git for Windows (with Git Bash) | 2.56.1 | git-scm.com |
 | Visual Studio Build Tools, "Desktop development with C++" with a Windows SDK | 2022 17.14, MSVC 14.44, SDK 10.0.26100 | visualstudio.microsoft.com |
-| Rust, with the 32-bit target: `rustup target add i686-pc-windows-msvc` | 1.100.1 | rustup.rs |
+| Rust, with the 32-bit target: `rustup target add i686-pc-windows-msvc` | 1.101.0 | rustup.rs |
 | Your own game files | see 3 | |
 | Only without `analysis`: Ghidra and a JDK | Ghidra 12.2, JDK 25.0.5 | ghidra-sre.org, adoptium.net |
 
@@ -80,8 +80,8 @@ bash launcher/build.sh    # the launcher  -> launcher/dist/Conquest Launcher.exe
 ```
 
 `build.sh` prints the version, the SHA-256 and the **fingerprint**. Two players can
-only play together if their games have the same fingerprint. For 0.4.3 it is
-`1538d89a116c961e`. If yours is another one, something
+only play together if their games have the same fingerprint. For 0.5.0 it is
+`6f7b7dfd94262055`. If yours is another one, something
 that belongs to the game has changed; then everybody needs the new program.
 
 Two builds of the same source are not the same byte for byte (they contain the
@@ -99,6 +99,9 @@ see [meeting-server.md](meeting-server.md).
 | `bash test.sh` | small C++ programs give the same results native and translated | 2 min |
 | `bash video.sh` | the logo films are decoded correctly | 1 min |
 | `cargo test -p conquest-tunnel -p conquest-meet -p conquest-pe -p conquest-recompiler` | the connection, the meeting server, the check of the game's files | 17 min |
+| `cargo test -p conquest-overlay` | which files of a mod count | 1 s |
+| `bash tests/mods.sh <game program>` | mods in the real game: a picture, a bank of sounds, a film, a level, a patch | 2 min |
+| `MODS=yes bash tests/together/other.sh <game program>` | a guest whose mod changes the level is told so | 4 min |
 | `cd launcher && cargo test` | the launcher, with a pretended game | some minutes |
 | `bash tests/together/all.sh <folder with both programs>` | real copies of the finished game play together, unseen, on this PC only | 6 to 11 min |
 

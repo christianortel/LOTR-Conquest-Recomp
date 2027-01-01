@@ -55,7 +55,7 @@ unsafe extern "system" {
     fn GetShortPathNameW(long: *const u16, short: *mut u16, n: u32) -> u32;
 }
 
-fn short_name(p: &Path) -> Vec<u16> {
+pub fn short_name(p: &Path) -> Vec<u16> {
     let long: Vec<u16> = p.as_os_str().encode_wide().chain([0]).collect();
     let mut short = vec![0u16; 1024];
     let n = unsafe { GetShortPathNameW(long.as_ptr(), short.as_mut_ptr(), 1024) } as usize;
@@ -66,7 +66,7 @@ fn short_name(p: &Path) -> Vec<u16> {
 
 /// A path the way the game and the `...A` functions write it, with the final
 /// zero: in the system's old code page, by its short name if need be.
-fn native(p: &Path) -> Option<Vec<u8>> {
+pub fn native(p: &Path) -> Option<Vec<u8>> {
     [p.as_os_str().encode_wide().collect(), short_name(p)].into_iter().find_map(|w: Vec<u16>| {
         let (mut s, mut lost) = (vec![0u8; w.len() * 3 + 1], 0);
         let n = unsafe { WideCharToMultiByte(0, 0x400, w.as_ptr(), w.len() as i32, s.as_mut_ptr(), s.len() as i32, core::ptr::null(), &mut lost) };
@@ -210,6 +210,12 @@ pub fn missing_files() -> Vec<String> {
 /// Where a file is really read from, if not where the game looks.
 unsafe fn elsewhere(n: *const u8) -> Option<Vec<u8>> {
     let path = PathBuf::from(unsafe { text(n) });
+    if let Some(file) = crate::overlay::instead(&path) {
+        // A name that Windows' old functions cannot be given: then it is the game's own file.
+        let name = native(&file).filter(|n| n.len() <= 260);
+        if name.is_none() { log(format!("{} cannot be read: its name is too long or has letters the game does not know", file.display())); }
+        if name.is_some() { return name; }
+    }
     let name = path.file_name()?.to_str()?.to_ascii_lowercase();
     let g = game();
     let found = if name == "input.xml" {
@@ -232,7 +238,7 @@ unsafe extern "system" fn create_file(n: *const u8, access: u32, share: u32, sa:
         // GENERIC_WRITE, GENERIC_ALL, or a disposition that creates or empties.
         let changes = access & 0x5000_0000 != 0 || matches!(disp, 1 | 2 | 4 | 5);
         if changes && !(text(n).starts_with("\\\\.\\") || may_change(n)) { SetLastError(DENIED); return !0; }
-        let other = elsewhere(n);
+        let other = if changes { None } else { elsewhere(n) };
         let n = other.as_ref().map_or(n, |o| o.as_ptr());
         // The game reads its large files overlapped and past Windows' cache.
         // That only works for whole sectors, and its last read is as long as
@@ -258,6 +264,8 @@ unsafe extern "system" fn create_directory(n: *const u8, sa: P) -> i32 {
     unsafe { if may_change(n) { CreateDirectoryA(n, sa) } else { SetLastError(DENIED); 0 } }
 }
 unsafe extern "system" fn file_attributes(n: *const u8) -> u32 {
+    let other = unsafe { elsewhere(n) };
+    let n = other.as_ref().map_or(n, |o| o.as_ptr());
     let a = unsafe { GetFileAttributesA(n) };
     let e = unsafe { GetLastError() };
     log(format!("attributes of {} -> {a:#x}", unsafe { text(n) }));

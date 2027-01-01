@@ -52,6 +52,15 @@ fn newer(a: &mut App, w: &Shared, file: Vec<u8>) { (w.borrow_mut().page, w.borro
 fn updating(a: &mut App, w: &Shared, step: launcher::update::Step) { w.borrow_mut().updates = true; newer(a, w, news(1, 1, "Fixes a crash with many soldiers.")); a.update(); w.borrow().update.as_ref().unwrap().set(step); }
 fn files_with(a: &mut App, w: &Shared, r: launcher::files::Report) { w.borrow_mut().report = Some(Some(r)); a.search(); }
 
+/// Four mods: two that change the same level, one without a description, and one that is none.
+fn some_mods(w: &Shared) {
+    let home = w.borrow().home.join("mods");
+    for (file, text) in [
+        ("autumn/Levels/Shire.BIN", "x"), ("autumn/Flash/loadscreen_shire.dds", "x"), ("autumn/mod.ini", "name = Autumn in the Shire\nauthor = Chiara\nversion = 1.2\nabout = Red and golden leaves on every tree, and a low sun."),
+        ("rohan/Levels/Shire.BIN", "x"), ("rohan/Levels/Shire.PAK", "x"), ("rohan/Audio/English(US)/UI.bnk", "x"), ("rohan/mod.ini", "name = Riders in the Shire\nauthor = Ben"),
+        ("Quiet horns/Audio/English(US)/Horns.bnk", "x"), ("Holiday pictures/beach.bmp", "x"),
+    ] { let p = home.join(file); std::fs::create_dir_all(p.parent().unwrap()).unwrap(); std::fs::write(p, text).unwrap(); }
+}
 fn by_server(hidden: bool) -> Reach {
     let r = if hidden { tunnel::Reach::Hidden } else { tunnel::Reach::Server };
     Reach { kind: Kind::Ok, title: r.title().into(), text: r.text().into(), help: None, home_only: false }
@@ -233,6 +242,11 @@ const STATES: &[(&str, Make)] = &[
     ("settings-controls", |a, _| { a.settings.port.set("controller", "Jump:B"); a.go(Page::Settings(Section::Controls)); }),
     ("settings-sound", |a, _| a.go(Page::Settings(Section::Sound))),
     ("settings-network", |a, _| a.go(Page::Settings(Section::Network))),
+    ("settings-mods-none", |a, _| a.go(Page::Settings(Section::Mods))),
+    ("settings-mods", |a, w| { some_mods(w); a.switch_mod("autumn", true); a.switch_mod("rohan", true); a.go(Page::Settings(Section::Mods)); }),
+    ("host-mods", |a, w| { some_mods(w); a.switch_mod("rohan", true); a.go(Page::Host); }),
+    ("join-mods", |a, w| { some_mods(w); a.switch_mod("rohan", true); pasted(a, w, Visiting::Found); w.borrow_mut().files = Files::Other; a.logic(); }),
+    ("crashed-mods", |a, w| { some_mods(w); a.switch_mod("rohan", true); a.last_end = Some(End::Crashed(Cause::Unknown)); }),
     ("settings-files", |a, _| a.go(Page::Settings(Section::Files))),
     ("settings-files-changed", |a, w| { files_with(a, w, misfit(PROGRAM, Why::Changed)); a.logic(); a.go(Page::Settings(Section::Files)); }),
     ("settings-files-edition", |a, w| { files_with(a, w, other_edition()); a.logic(); a.go(Page::Settings(Section::Files)); }),

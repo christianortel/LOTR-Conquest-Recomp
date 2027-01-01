@@ -207,6 +207,8 @@ pub trait Net {
     fn offline(&self) -> bool { false }
     /// Where the game's files are, as soon as it is known.
     fn folder(&mut self, _: &std::path::Path) {}
+    /// The mods that are on.
+    fn mods(&mut self, _: conquest_overlay::Active) {}
     /// What a report should say about the game's program.
     fn about(&self) -> String { String::new() }
     /// Finds an invite in what somebody pasted; an error says what is wrong with it.

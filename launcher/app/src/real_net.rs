@@ -127,6 +127,7 @@ impl Net for RealNet {
     fn has_server(&self) -> bool { self.server().is_some() }
     fn offline(&self) -> bool { self.lock == Mode::Off }
     fn folder(&mut self, folder: &Path) { self.checker.set_folder(folder); }
+    fn mods(&mut self, mods: conquest_overlay::Active) { self.checker.set_mods(mods); }
     fn about(&self) -> String {
         let b = self.checker.program();
         if b.id == [0; 8] { "not there".into() } else { format!("{}, made on {}", crate::agree::hex(&b.id), crate::files::day(b.made)) }

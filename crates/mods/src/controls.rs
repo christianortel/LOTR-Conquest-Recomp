@@ -2,13 +2,21 @@
 
 use crate::{PROFILES, Saved, entries, play::hash, push};
 use conquest_cpu::*;
-use conquest_runtime::settings::settings;
-use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
-use std::sync::OnceLock;
+use conquest_runtime::{buttons, settings::settings};
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
+use std::sync::{Mutex, OnceLock};
 
 unsafe extern "Rust" {
     fn o_00725534(c: &mut Cpu);
     fn o_00731216(c: &mut Cpu);
+    fn o_00730074(c: &mut Cpu);
+    fn o_0072fe1a(c: &mut Cpu);
+    fn o_0087603a(c: &mut Cpu);
+    fn o_007303c7(c: &mut Cpu);
+    fn o_00700ca8(c: &mut Cpu);
+    fn o_00748a8a(c: &mut Cpu);
+    fn o_008b2635(c: &mut Cpu);
+    fn f_00452db5(c: &mut Cpu);
     fn f_00414d8a(c: &mut Cpu);
 }
 
@@ -141,4 +149,167 @@ pub unsafe fn own_buttons(player: u32) {
         if r32(e + 8) != button { w32(e + 8, button); changed += 1; }
     }
     if changed != 0 && CHANGED.swap(changed, Relaxed) != changed { conquest_runtime::log(format!("controller: {changed} actions got the buttons of conquest.ini")); }
+}
+
+// ---- pictures of the buttons ----
+
+/// Whether the player's last press was on a controller. Before the first one the keyboard counts.
+static ON_PAD: AtomicBool = AtomicBool::new(false);
+/// Until when the pictures are to be seen, in seconds since the start: a hint that stands there
+/// with them should not get holes as soon as a key is pressed.
+static SEEN_UNTIL: AtomicU32 = AtomicU32::new(0);
+fn seconds() -> u32 {
+    static START: OnceLock<std::time::Instant> = OnceLock::new();
+    START.get_or_init(std::time::Instant::now).elapsed().as_secs() as u32
+}
+/// Looks which of his keys and buttons are down, once per sample. A mouse that is only moved
+/// says nothing: it may have been bumped.
+pub unsafe fn last_used(player: u32) {
+    let down = |map: u32, kind: u8| entries(player + map).any(|e| r8(e + 4) == kind && matches!(r8(e + 0xc), 2 | 3) && !(kind == 2 && r32(e + 8) >= 8));
+    if down(0x10, 3) { ON_PAD.store(true, Relaxed); } else if down(0x60, 1) || down(0x38, 2) { ON_PAD.store(false, Relaxed); }
+    if ON_PAD.load(Relaxed) { SEEN_UNTIL.store(seconds() + 10, Relaxed); }
+}
+
+/// For each place in the controller's table, from 1 on: the picture, and its name in letters.
+/// The HUD has no pictures of some.
+const BUTTONS: [(&str, &str); 24] = [
+    ("", "D-pad up"), ("", "D-pad down"), ("", "D-pad left"), ("", "D-pad right"), ("Y", "Y"), ("A", "A"), ("X", "X"), ("B", "B"),
+    ("LS", "LS"), ("LS", "LS"), ("LS", "LS"), ("LS", "LS"), ("RS", "RS"), ("RS", "RS"), ("RS", "RS"), ("RS", "RS"),
+    ("LT", "LT"), ("LB", "LB"), ("LSD", "LS"), ("RT", "RT"), ("RB", "RB"), ("RSD", "RS"), ("Start", "Start"), ("", "Back"),
+];
+/// The list of moves is being filled. Its lines are too low for pictures.
+static IN_LETTERS: AtomicBool = AtomicBool::new(false);
+
+/// What the game's texts call an action ([esp + 4]: its name's hash): the key's name, or the
+/// picture of a mouse button. For the controller the PC version has nothing, though its texts are
+/// shown to those who play with one as well. They get the button's picture, in the same way as the
+/// mouse's.
+#[unsafe(no_mangle)]
+unsafe fn f_00730074(c: &mut Cpu) {
+    if let Some(text) = name_of(r32(c.esp + 4)) {
+        c.eax = text;
+        c.esp += 4;
+        return;
+    }
+    o_00730074(c)
+}
+unsafe fn name_of(action: u32) -> Option<u32> {
+    static TEXTS: OnceLock<[[Vec<u16>; 2]; 24]> = OnceLock::new();
+    if !ON_PAD.load(Relaxed) { return None; }
+    let manager = r32(0xcd_7fa8);
+    let players = if manager == 0 { 0 } else { r32(manager + 0x5554) };
+    let player = if players == 0 { 0 } else { r32(players) };
+    if player == 0 { return None; }
+    let button = entries(player + 0x10).find(|&e| r8(e + 4) == 3 && r32(e) == action).map(|e| r32(e + 8) as usize)?;
+    if !(1..=24).contains(&button) { return None; }
+    let texts = TEXTS.get_or_init(|| BUTTONS.map(|(picture, letters)| {
+        let shown = if picture.is_empty() { letters.into() } else {
+            // These are twice as high.
+            let down = if ["LSD", "RSD", "Start"].contains(&picture) { 22 } else { 6 };
+            format!("<img src='{}.tga' vspace='-{down}'>", buttons::name(picture))
+        };
+        [shown, letters.to_string()].map(|t| t.encode_utf16().chain([0]).collect())
+    }));
+    let letters = IN_LETTERS.load(Relaxed) || !buttons::ready();
+    Some(texts[button - 1][letters as usize].as_ptr() as u32)
+}
+/// One line of the list of moves.
+#[unsafe(no_mangle)]
+unsafe fn f_007303c7(c: &mut Cpu) {
+    IN_LETTERS.store(true, Relaxed);
+    o_007303c7(c);
+    IN_LETTERS.store(false, Relaxed);
+}
+
+/// Puts a name (fifth argument) in the place of a placeholder (fourth) in a text (third). The
+/// texts name the four keys for walking, in every language in the same way; a controller has one
+/// stick for them.
+#[unsafe(no_mangle)]
+unsafe fn f_0072fe1a(c: &mut Cpu) {
+    static WALKING: OnceLock<[Vec<u16>; 2]> = OnceLock::new();
+    let (text, what, with) = (r32(c.esp + 12), r32(c.esp + 16), r32(c.esp + 20));
+    if ON_PAD.load(Relaxed) && (r16(with) == b'<' as u16 || r16(with) == b'L' as u16 && r16(with + 2) == b'S' as u16) {
+        let [one, four] = WALKING.get_or_init(|| ["(/KeyLJoyU/)", "(/KeyLJoyU/),(/KeyLJoyL/),(/KeyLJoyD/),(/KeyLJoyR/)"].map(|t| t.encode_utf16().chain([0]).collect()));
+        let is = |at: u32, t: &[u16]| t.iter().enumerate().all(|(i, &v)| unsafe { r16(at + i as u32 * 2) } == v);
+        // Only if they stand there: the caller repeats this until no placeholder is left.
+        let end = (0..0x400).find(|i| unsafe { r16(text + i * 2) } == 0).unwrap_or(0);
+        if is(what, one) && (0..end).any(|i| is(text + i * 2, &four[..four.len() - 1])) { w32(c.esp + 16, four.as_ptr() as u32); }
+    }
+    o_0072fe1a(c)
+}
+
+// The films also have these pictures in fixed places, which the PC version hides by the empty
+// texture. So nobody at the keyboard may see them. Only the HUD brings them in, but the library
+// keeps pictures by their name: the pause menu, read later, gets the same ones. There they stand in
+// fixed places too, in the list of moves beside "Back", on its first page without words.
+
+/// The film that was read last is the HUD.
+static HUD: AtomicBool = AtomicBool::new(false);
+/// The film's pictures of buttons, and one that is left empty.
+static IMAGES: Mutex<(Vec<u32>, u32)> = Mutex::new((Vec::new(), 0));
+
+/// Begins to read a film. The place of its path stands before [esp + 8].
+#[unsafe(no_mangle)]
+unsafe fn f_00700ca8(c: &mut Cpu) {
+    if r32(c.esp) == 0x74_9910 {
+        let name = r32(r32(c.esp + 8) - 4);
+        let path: Vec<u8> = (0..if name == 0 { 0 } else { 260 }).map(|i| unsafe { r8(name + i) }).take_while(|&v| v != 0).collect();
+        let file = path.rsplit(|&v| v == b'\\' || v == b'/').next().unwrap_or(&[]);
+        let hud = [&b"flashui.gfx"[..], b"flashui_mp.gfx"].iter().any(|n| file.eq_ignore_ascii_case(n)) && buttons::ready();
+        if hud { *IMAGES.lock().unwrap() = (Vec::new(), 0); }
+        HUD.store(hud, Relaxed);
+    }
+    o_00700ca8(c)
+}
+/// The texture all names of controller buttons lead to in the levels: nothing is on it.
+const NOTHING: u32 = 0xcd82_8103;
+/// What the texture of the picture that is being made was: 1 a button from a file, 2 left empty.
+static MADE: AtomicU32 = AtomicU32::new(0);
+/// Makes one picture of a film.
+#[unsafe(no_mangle)]
+unsafe fn f_00748a8a(c: &mut Cpu) {
+    MADE.store(0, Relaxed);
+    o_00748a8a(c);
+    let mut images = IMAGES.lock().unwrap();
+    // Another picture may have got the place of one that is gone.
+    images.0.retain(|&i| i != c.eax);
+    match MADE.swap(0, Relaxed) { _ if c.eax == 0 => {} 1 => {
+            // Its pixels go as soon as the card has them, and without them it has no size for a
+            // text: then it would vanish from the texts once it was seen in a fixed place.
+            let pixels = r32(c.eax + 0x18);
+            if pixels != 0 && r32(c.eax + 0x1c) == 0 { w32(c.eax + 0x1c, r32(pixels + 0x14)); w32(c.eax + 0x20, r32(pixels + 0x18)); }
+            images.0.push(c.eax)
+        }
+        2 => images.1 = c.eax, _ => {} }
+}
+/// A texture of the level by its name's hash (at [esp + 4]). To the HUD (films ask from this one
+/// place) a button's picture that is empty counts as not there: then it is read from a file.
+#[unsafe(no_mangle)]
+unsafe fn f_0087603a(c: &mut Cpu) {
+    static HASHES: OnceLock<[u32; buttons::NAMES.len()]> = OnceLock::new();
+    if r32(c.esp) != 0x74_8afe || !HUD.load(Relaxed) { return o_0087603a(c); }
+    let hashes = HASHES.get_or_init(|| buttons::NAMES.map(|n| buttons::hash(&buttons::name(n))));
+    let name = r32(c.esp + 4);
+    let was = (r32(name), c.esp, c.ebx, c.ebp, c.esi, c.edi);
+    o_0087603a(c);
+    if r32(c.eax + 0xc) != NOTHING { return; }
+    if !hashes.contains(&was.0) { MADE.store(2, Relaxed); return; }
+    // Once more, for a name that no texture has. It is the caller's own copy.
+    (c.esp, c.ebx, c.ebp, c.esi, c.edi) = (was.1, was.2, was.3, was.4, was.5);
+    w32(c.esp, 0x74_8afe);
+    w32(c.esp + 4, name);
+    w32(name, 0);
+    o_0087603a(c);
+    w32(name, was.0);
+    MADE.store(1, Relaxed);
+}
+/// What is drawn for a picture from a file (ecx). [esp + 4]: who draws.
+#[unsafe(no_mangle)]
+unsafe fn f_008b2635(c: &mut Cpu) {
+    if SEEN_UNTIL.load(Relaxed) <= seconds() {
+        let images = IMAGES.lock().unwrap();
+        // The same for a picture from the level.
+        if images.1 != 0 && images.0.contains(&c.ecx) { c.ecx = images.1; drop(images); return f_00452db5(c); }
+    }
+    o_008b2635(c)
 }

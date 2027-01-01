@@ -190,3 +190,7 @@ Laid together: the meeting server and 0.2.1 in one state (above, `merged` 364899
 ## 2026-12-31, version 0.4.3
 
 - Nothing new in the launcher itself. The game has a new fingerprint (`1538d89a116c961e`: two reported bugs and the black sheets at 4K), so it plays only with 0.4.3. `SAME_GAME` stays empty.
+
+## 2026-12-31, version 0.5.0
+
+- New page "Mods" in the settings: switches for the folders in `mods`, written to `conquest.ini`; the comparison of level files takes mods into account. The game also shows pictures of the controller's buttons and has a new fingerprint (6f7b7dfd94262055), so it plays only with 0.5.0. `SAME_GAME` stays empty.

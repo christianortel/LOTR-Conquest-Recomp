@@ -38,6 +38,7 @@ pub fn text(app: &App) -> String {
             for name in &r.directx { let _ = writeln!(t, "  {name}: not on this PC"); }
         }
     }
+    for m in &app.mods { let _ = writeln!(t, "Mod, {}: {} {} ({} files, {} that do not count){}", if app.mod_on(&m.folder) { "on" } else { "off" }, m.name, m.version, m.len(), m.useless, if m.decides() { ", changes levels" } else { "" }); }
     let _ = writeln!(t, "Last end of the game: {:?}", app.ended);
     if let Ok(e) = std::fs::read(home.join("user").join(crate::errors::FILE)) { let _ = writeln!(t, "Last error of the launcher: {}", String::from_utf8_lossy(&e).trim()); }
     for (name, body) in [("conquest.ini", app.settings.port.text()), ("pc.ini", app.settings.game.text()), ("launcher.ini", &without_own(app.settings.own.text()))] {

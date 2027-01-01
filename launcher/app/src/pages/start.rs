@@ -369,6 +369,7 @@ pub fn troubles(app: &mut App, ui: &mut Ui) {
     match app.last_end.clone() {
         Some(End::Crashed(cause)) => {
             let why = match cause {
+                Cause::Unknown if !app.mods_on().is_empty() => "You have mods on. Switch them off and try again. Your saved games are safe.".into(),
                 Cause::Unknown => format!("Your saved games are safe. If it happens again, save a report and tell about it at {}.", crate::PROJECT),
                 Cause::Graphics => "The graphics card stopped drawing. Often a newer driver for it helps. Your saved games are safe.".into(),
                 Cause::Files(ref f) => format!("A file of the game is damaged: {}. Install the game again. Your saved games are safe.", f.replace('/', "\\")),
@@ -376,6 +377,7 @@ pub fn troubles(app: &mut App, ui: &mut Ui) {
             if told(ui, Kind::Bad, "The game stopped because of an error", &why, |ui| {
                 if by_itself && ui.add(button("Play again")).clicked() { app.play_alone(); }
                 if matches!(cause, Cause::Files(_)) && ui.add(button("Check my game files")).clicked() { app.check_again(); app.go(Page::Settings(Section::Files)); }
+                if cause == Cause::Unknown && !app.mods_on().is_empty() && ui.add(button("Look at my mods")).clicked() { app.last_end = None; app.go(Page::Settings(Section::Mods)); }
                 if ui.add(button("Save a report")).clicked() { app.last_end = None; app.go(Page::Report); }
             }) { app.last_end = None; }
         }

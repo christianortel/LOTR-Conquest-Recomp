@@ -131,7 +131,7 @@ winit                        0.30.13    Apache-2.0
 yoke                         0.8.4      Unicode-3.0
 zerocopy                     0.8.66     MIT
 zerofrom                     0.1.8      Unicode-3.0
-Rust standard library        1.100.1    MIT
+Rust standard library        1.101.0    MIT
 cfg-if                       1.0.4      MIT
 hashbrown                    0.17.1     MIT
 rustc-demangle               0.1.28     MIT
