@@ -86,6 +86,9 @@ game folder. If it says no, please [tell us what it says](https://github.com/chr
 3. Choose "Play alone", "Host a game" or "Join a game". Everybody who plays together needs the same version.
 4. **Newer versions** come with the button "Update" in the launcher. Version 0.4.1 and older do not have it yet: download once more by hand, and unpack over the old files. Settings and saved games stay.
 
+**Linux or Steam Deck?** There is no Linux version, but the Windows version runs in our tests with Wine. Nobody has tried a real
+Linux PC or Steam Deck yet: [how to set it up](docs/LINUX.md).
+
 **Windows says it protected your PC?** The programs are not signed, so Windows does not know them. Compare the
 download with the SHA-256 in the release notes, or build it yourself. If you want to start it: "More info", then "Run anyway".
 "Smart App Control" in Windows allows no exception for a single program. Do not switch your virus scanner off.
