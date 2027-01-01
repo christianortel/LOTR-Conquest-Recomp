@@ -301,7 +301,7 @@ impl List {
     fn look(&mut self, m: &mut Memory) {
         if self.open {
             // Those with free places come first. Another version could not be joined.
-            let mut all: Vec<Public> = self.public.iter().flat_map(|p| p.games()).filter(|g| g.version == self.settings.version).map(|g| (g.game, g.players, g.places, g.invite)).collect();
+            let mut all: Vec<Public> = self.public.iter().flat_map(|p| p.games()).filter(|g| hosting::plays_with(&g.version)).map(|g| (g.game, g.players, g.places, g.invite)).collect();
             all.extend(pretended());
             all.truncate(OF_PUBLIC);
             self.games.public(&all);

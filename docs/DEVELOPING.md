@@ -19,6 +19,8 @@
 The program is 32-bit and maps the game's data at its original address, so
 Direct3D 9, DirectInput and Win32 are called directly. The original machine code
 is mapped without execute permission: only the Rust version ever runs.
+That address range is an empty first section of the program itself, so nothing
+of the system can lie there (Wine's stacks did, with Proton).
 
 The executable's entry point is a stub that loads a third-party `1911.dll`. The
 recompiled game starts at the original entry point (`0x0060F8E7`) instead, and

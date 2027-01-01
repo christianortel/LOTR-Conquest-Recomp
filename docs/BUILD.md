@@ -6,7 +6,7 @@ Two programs come out: `Conquest Rust.exe` (the game, 32-bit) and
 
 ## 1. What a PC needs
 
-The versions are those of the PC where 0.5.0 was built. Newer ones will probably
+The versions are those of the PC where 0.5.1 was built. Newer ones will probably
 do, except where it says so.
 
 | Needed | Version used | Where from |
@@ -80,7 +80,7 @@ bash launcher/build.sh    # the launcher  -> launcher/dist/Conquest Launcher.exe
 ```
 
 `build.sh` prints the version, the SHA-256 and the **fingerprint**. Two players can
-only play together if their games have the same fingerprint. For 0.5.0 it is
+only play together if their games have the same fingerprint. For 0.5.0 and 0.5.1 it is
 `6f7b7dfd94262055`. If yours is another one, something
 that belongs to the game has changed; then everybody needs the new program.
 
@@ -135,7 +135,7 @@ the newer ones stay.
    `compare` and `tests/together/friend` follow only at a build there, or with
    `( cd compare && cargo update --workspace )` and `( cd tests/together/friend && cargo update --workspace )`.
    If the fingerprint stays the same, write both numbers into `SAME_GAME` in
-   `launcher/app/src/real_net.rs`, and say in `launcher/README.md` (twice) and `READ ME FIRST.txt`
+   `launcher/app/src/real_net.rs` and in `crates/runtime/src/hosting.rs`, and say in `launcher/README.md` (twice) and `READ ME FIRST.txt`
    that the two versions fit together. If it is a new one, empty that list and take the words out.
 2. Write what is new into `launcher/CHANGES.md`.
 3. If a library was added or changed: `bash notices/notices.sh . <any folder>` lists

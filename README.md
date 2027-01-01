@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.5.0" src="https://img.shields.io/badge/version-0.5.0-c9a227">
+  <img alt="Version 0.5.1" src="https://img.shields.io/badge/version-0.5.1-c9a227">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2b5797">
   <img alt="Written in Rust" src="https://img.shields.io/badge/written%20in-Rust-8a3b12">
   <a href="https://discord.gg/FnmYZBuXJg"><img alt="Discord" src="https://img.shields.io/badge/Discord-find%20a%20match-5865F2"></a>
@@ -85,11 +85,11 @@ game folder. If it says no, please [tell us what it says](https://github.com/chr
 
 1. Download the ZIP from [Releases](https://github.com/christianortel/LOTR-Conquest-Recomp/releases) and unpack all of it into a new folder, not into Program Files.
 2. Start `Conquest Launcher.exe`. It looks for your game; if it does not find it, show it the folder.
-3. Choose "Play alone", "Host a game" or "Join a game". Everybody who plays together needs the same version.
+3. Choose "Play alone", "Host a game" or "Join a game". Everybody who plays together needs the same version (0.5.0 and 0.5.1 also fit together).
 4. **Newer versions** come with the button "Update" in the launcher. Version 0.4.1 and older do not have it yet: download once more by hand, and unpack over the old files. Settings and saved games stay.
 
-**Linux or Steam Deck?** There is no Linux version, but the Windows version runs in our tests with Wine. Nobody has tried a real
-Linux PC or Steam Deck yet: [how to set it up](docs/LINUX.md).
+**Linux or Steam Deck?** There is no Linux version, but the Windows version runs in our tests with Wine. Since 0.5.1 it
+should also start with Proton. We have not seen it on a real Linux PC or Steam Deck yet: [how to set it up](docs/LINUX.md).
 
 **Windows says it protected your PC?** The programs are not signed, so Windows does not know them. Compare the
 download with the SHA-256 in the release notes, or build it yourself. If you want to start it: "More info", then "Run anyway".
@@ -152,7 +152,7 @@ The game's program, its data and the code translated from it are not in this rep
 | --- | --- |
 | Single player, films and menus | Windows 10 |
 | Public list and joining through our server, over the internet | AMD and Intel graphics |
-| The campaign for two, on one PC | A real controller |
+| The campaign for two, on one PC | Controllers other than an Xbox one, which a player has tried |
 | Two players in two homes, over the internet (version 0.3.2) | An original disc, other languages |
 | 12,583 instruction cases compared with a real CPU, without a difference | Full matches with 16 players |
 

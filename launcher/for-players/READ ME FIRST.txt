@@ -1,5 +1,5 @@
 The Lord of the Rings: Conquest Recompilation
-Version 0.5.0, 31 December 2026
+Version 0.5.1, 1 January 2027
 
 This is a fan project. It brings the game of 2009 back to life on today's PCs,
 with matches and the campaign for two over the internet. It is free, and it is
@@ -10,8 +10,8 @@ WHAT YOU NEED
 - Your own copy of The Lord of the Rings: Conquest for Windows PCs, installed.
   It is not included. Not every copy works yet: the launcher looks at yours
   and tells you.
-- The same version for everybody who plays together. Give your friends this
-  same ZIP file, but never your folder "user": it holds your saved games.
+- The same version for everybody who plays together (0.5.0 and 0.5.1 also fit
+  together). Give your friends this same ZIP file, but never your folder "user": it holds your saved games.
 
 THE FIRST START
 1. Unpack the whole ZIP file. Keep its files together in a new folder, for
@@ -99,7 +99,7 @@ shadows". If the game becomes slow, choose less.
 PLAY WITH A CONTROLLER
 While you play with one, the game shows pictures of its buttons, in hints and on
 the battle's screens. They are the Xbox pictures from your own copy of the game.
-As soon as you use the keyboard again, the names of the keys come back.
+When you use the keyboard again, the names of the keys come back after a moment.
 
 MODS
 A mod is a folder with changed files. Put it into the folder "mods" beside the

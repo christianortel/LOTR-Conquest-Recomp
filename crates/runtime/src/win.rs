@@ -36,6 +36,7 @@ unsafe extern "system" {
     pub fn VirtualAlloc(a: u32, n: u32, t: u32, p: u32) -> u32;
     pub fn VirtualFree(a: u32, n: u32, t: u32) -> i32;
     pub fn VirtualAllocEx(h: P, a: u32, n: u32, t: u32, p: u32) -> u32;
+    pub fn VirtualQueryEx(h: P, a: u32, i: *mut MemoryInfo, n: u32) -> u32;
     pub fn VirtualProtect(a: u32, n: u32, p: u32, old: *mut u32) -> i32;
     pub fn VirtualQuery(a: u32, i: *mut MemoryInfo, n: u32) -> u32;
     pub fn GetCommandLineW() -> *mut u16;

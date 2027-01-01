@@ -78,6 +78,10 @@ impl Program {
 }
 
 struct Game {
+    /// Where the game's executable lies.
+    range: (u32, u32),
+    /// The address under which Windows finds its resources.
+    resources: u32,
     program: &'static Program,
     /// Whether the code in memory is the one that was translated. Only crash reports look at it.
     same_code: bool,
@@ -142,6 +146,10 @@ impl Game {
             }
             s = (s + 1) % INDEX;
         }
+    }
+    /// Whether an address lies in the game's executable, code or data.
+    fn is_inside(&self, va: u32) -> bool {
+        va >= self.range.0 && va < self.range.1
     }
     fn is_code(&self, va: u32) -> bool {
         self.code.iter().any(|&(a, b)| va >= a && va < b)
@@ -313,7 +321,8 @@ unsafe extern "system" fn on_exception(p: *mut ExceptionPointers) -> i32 {
         GetModuleHandleExA(6, on_exception as *const () as u32, &mut own);
         GetModuleHandleExA(6, eip, &mut at);
         if !matches!(r.code, 0xc000_0005 | 0xc000_001d | 0xc000_0094 | 0xc000_0095 | 0xc000_0096 | 0xc000_0409 | 0xc000_00fd | 0x8000_0003) { return 0; }
-        if at != own {
+        // The game's range is part of this program (game_build.rs), but not its code.
+        if at != own || g.is_inside(eip) {
             // Faults inside system DLLs are often expected and handled there.
             // Not so if the next handler is the game's: Windows refuses to run
             // that and would end the process without a word.
@@ -357,6 +366,7 @@ fn went_backwards(place: impl Fn() -> String) {
 
 /// The library an address belongs to.
 fn module_at(at: u32) -> String {
+    if game().is_inside(at) { return "the game's data".into(); }
     let (mut module, mut name) = (0, [0u16; 260]);
     unsafe { GetModuleHandleExA(6, at, &mut module) };
     if module == 0 { return "no module".into(); }

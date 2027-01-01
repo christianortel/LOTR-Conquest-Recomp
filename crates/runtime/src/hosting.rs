@@ -21,6 +21,15 @@ use tunnel::{Host, HostSettings, Key, Meet, Problem, Reach, Settings};
 /// What other players are told, as the launcher says its own. Who may join is decided by
 /// the builds' fingerprints, not by this.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// Versions with the same fingerprint as this one, itself included: they play together. The same
+/// ones stand in SAME_GAME of the launcher (real_net.rs). Empty if there is no other.
+const SAME_GAME: &[&str] = &["0.5.0", "0.5.1"];
+pub fn plays_with(version: &str) -> bool { version == VERSION || [version, VERSION].iter().all(|v| SAME_GAME.contains(v)) }
+#[test]
+fn the_list_shows_versions_that_fit() {
+    assert!(plays_with(VERSION) && !plays_with("") && !plays_with("0.4.3") && !plays_with("9.9.9"));
+    assert!(SAME_GAME.is_empty() || SAME_GAME.contains(&VERSION));
+}
 
 /// What is being played, in the words of the friends' launchers: the level's file
 /// name, conquest, ctr, teamdm or hero_teamdm, and what the host is doing. They

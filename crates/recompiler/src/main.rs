@@ -623,6 +623,9 @@ fn write_game(out: &std::path::Path, parts: usize, modules: &[Module], functions
         src.push_str("] },\n");
     }
     let _ = writeln!(src, "],\nprepare: {},\nready: {},\nframe: {} }};", if mods { "conquest_mods::prepare" } else { "|| {}" }, if mods { "conquest_mods::ready" } else { "|| {}" }, if mods { "conquest_mods::frame" } else { "|| {}" });
+    // See game_build.rs. The header page before the room is this program's own.
+    let (base, room) = (modules[0].image.base, (modules[0].image.mapped.len() as u32).next_multiple_of(0x1000) - 0x1000);
+    let _ = writeln!(src, "core::arch::global_asm!(\".section .room,\\\"bw\\\"\", \".globl _game_room\", \"_game_room:\", \".zero {room:#x}\");\nunsafe extern \"C\" {{ static game_room: u8; }}\n#[used]\nstatic ROOM: unsafe extern \"C\" fn() -> *const u8 = room;\nunsafe extern \"C\" fn room() -> *const u8 {{ &raw const game_room }}");
     src.push_str("fn main() { conquest_runtime::run(&PROGRAM) }\n");
     // In laptops with two graphics chips the drivers of Nvidia and AMD look for these
     // names in the program, and then give it the strong one.
@@ -631,10 +634,8 @@ fn write_game(out: &std::path::Path, parts: usize, modules: &[Module], functions
     let exports: String = strong.iter().map(|name| format!(", \"/EXPORT:{name},DATA\"")).collect();
     write_if_changed(&dir.join("Cargo.toml"), &manifest)?;
     write_if_changed(&dir.join("src/main.rs"), &src)?;
-    // The game's own range (0x400000 up) must stay free, so this program is
-    // linked elsewhere at a fixed address.
     write_if_changed(&dir.join("resource.rs"), include_str!("resource.rs"))?;
-    write_if_changed(&dir.join("build.rs"), &include_str!("game_build.rs").replace("@crates@", &crates).replace(", \"@exports@\"", &exports))
+    write_if_changed(&dir.join("build.rs"), &include_str!("game_build.rs").replace("@crates@", &crates).replace("@base@", &format!("{base:#x}")).replace(", \"@exports@\"", &exports))
 }
 
 /// Entry points the running game asked for but discovery had not found.

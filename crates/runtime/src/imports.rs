@@ -24,6 +24,12 @@ fn main_base() -> u32 {
     game().program.modules[0].base
 }
 
+/// What to ask Windows for the resources of a module: the header at the game's address may
+/// be this program's.
+fn with_resources(m: u32) -> u32 {
+    if m == 0 || m == main_base() { game().resources } else { m }
+}
+
 pub fn tracing() -> bool {
     TRACE.load(Ordering::Relaxed) != 0
 }
@@ -149,9 +155,9 @@ unsafe extern "system" fn load_library(n: *const u8) -> u32 {
     m
 }
 unsafe extern "system" fn find_resource(m: u32, n: u32, t: u32) -> u32 {
-    let m = if m == 0 { main_base() } else { m };
+    let m = with_resources(m);
     match unsafe { FindResourceA(m, n, t) } {
-        0 if (m, t, n) == (main_base(), 6, 7) => texts(),
+        0 if (m, t, n) == (game().resources, 6, 7) => texts(),
         r => r,
     }
 }
@@ -166,11 +172,23 @@ fn texts() -> u32 {
     }).collect()).as_ptr() as u32
 }
 unsafe extern "system" fn find_resource_ex(m: u32, t: u32, n: u32, l: u16) -> u32 {
-    unsafe { FindResourceExA(if m == 0 { main_base() } else { m }, t, n, l) }
+    unsafe { FindResourceExA(with_resources(m), t, n, l) }
 }
 unsafe extern "system" fn load_resource(m: u32, r: u32) -> u32 {
     if r == texts() { return r; }
-    unsafe { LoadResource(if m == 0 { main_base() } else { m }, r) }
+    unsafe { LoadResource(with_resources(m), r) }
+}
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn LoadIconA(m: u32, n: u32) -> u32;
+    fn LoadCursorA(m: u32, n: u32) -> u32;
+}
+unsafe extern "system" fn load_icon(m: u32, n: u32) -> u32 {
+    // 0 means Windows' own icons here.
+    unsafe { LoadIconA(if m == 0 { 0 } else { with_resources(m) }, n) }
+}
+unsafe extern "system" fn load_cursor(m: u32, n: u32) -> u32 {
+    unsafe { LoadCursorA(if m == 0 { 0 } else { with_resources(m) }, n) }
 }
 unsafe extern "system" fn set_filter(_f: u32) -> u32 {
     0 // The runtime's own crash report stays in place.
@@ -356,6 +374,8 @@ fn replacement(dll: &str, symbol: &Symbol) -> Option<u32> {
         "FindResourceA" => at!(find_resource),
         "FindResourceExA" => at!(find_resource_ex),
         "LoadResource" => at!(load_resource),
+        "LoadIconA" => at!(load_icon),
+        "LoadCursorA" => at!(load_cursor),
         "SetUnhandledExceptionFilter" => at!(set_filter),
         "CreateFileA" => at!(create_file),
         "DeleteFileA" => at!(delete_file),

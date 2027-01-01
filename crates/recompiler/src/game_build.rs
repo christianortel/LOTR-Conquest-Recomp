@@ -1,5 +1,4 @@
-// Written by the recompiler. Links the program where the game's own range stays
-// free, gives it a fingerprint of everything it is made from: two players need the
+// Written by the recompiler. Links the program around the game's own range, gives it a fingerprint of everything it is made from: two players need the
 // same, or their games drift apart in a match. And its version for Windows.
 mod resource;
 const CRATES: &str = "@crates@";
@@ -15,10 +14,24 @@ const CRATES: &str = "@crates@";
 ///
 /// An entry counts for exactly these files. After any later change the computed number is
 /// another one, and the entry falls out by itself: do not carry it over without a new proof.
-const PLAYS_LIKE: [(u64, u64); 0] = [];
+const PLAYS_LIKE: [(u64, u64); 1] = [
+    // 0.5.1, like 0.5.0: the game's range is part of the program (the runtime's start.rs,
+    // lib.rs, imports.rs and win.rs, and the room in the game's main.rs), and the list of online
+    // games shows those of 0.5.0 too (hosting.rs, joining.rs). With those put back
+    // the files make the number of 0.5.0. Two battles on Weathertop, each version once as the
+    // host, 1 Jan 2027: same places, same health in both copies.
+    (0xfa92_e650_ebbe_4331, 0x6f7b_7dfd_9426_2055),
+];
 
 fn main() {
-    for a in ["/BASE:0x10000000", "/DYNAMICBASE:NO", "/FIXED", "/STACK:1048576", "/LARGEADDRESSAWARE", "/MANIFEST:EMBED", "/MANIFESTUAC:level='asInvoker' uiAccess='false'", "@exports@"] {
+    // The game's range is an empty section of this program, right behind its header, with
+    // everything else after it. So the system sets the range aside before anything of its
+    // own can lie there: under Proton the stacks of a new process did, and nothing that is
+    // done from outside comes early enough.
+    let order = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("order.txt");
+    std::fs::write(&order, ".room\r\n.text\r\n.rdata\r\n.data\r\n.fptable\r\n.rsrc\r\n").unwrap();
+    println!("cargo:rustc-link-arg-bins=/SECTIONLAYOUT:@{}", order.display());
+    for a in ["/BASE:@base@", "/DYNAMICBASE:NO", "/FIXED", "/STACK:1048576", "/LARGEADDRESSAWARE", "/MANIFEST:EMBED", "/MANIFESTUAC:level='asInvoker' uiAccess='false'", "@exports@"] {
         println!("cargo:rustc-link-arg-bins={a}");
     }
     // Its manifest is the linker's (above). It has no icon.

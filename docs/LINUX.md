@@ -3,13 +3,17 @@
 There is no Linux version. The Windows version runs through Proton, which comes with Steam, or through Wine.
 
 > [!NOTE]
-> **Nobody has tried this on a real Linux PC or a Steam Deck yet.** We tested version 0.4.2 with Wine 10 in a
-> Linux system inside Windows. The steps in Steam below are the usual ones for Windows games, but we have not
+> **We have not seen it run on a real Linux PC or a Steam Deck yet.** With Proton's usual settings, 0.5.0 stopped
+> at the start with "cannot reserve the game's address range", and older versions probably do too. Version 0.5.1
+> repairs this. In Wine 10, in the same memory mode as Proton, we
+> saw the game start and play in Training, in a Linux system inside Windows. Everything else in the table below
+> was tested with version 0.4.2 and Wine's own usual mode.
+> The steps in Steam below are the usual ones for Windows games, but we have not
 > gone through them with this one. If you try it, please [tell us how it went](#tell-us-how-it-went).
 
 ## What you need
 
-- Version 0.4.2 or newer from [Releases](https://github.com/christianortel/LOTR-Conquest-Recomp/releases).
+- Version 0.5.1 or newer from [Releases](https://github.com/christianortel/LOTR-Conquest-Recomp/releases).
 - Your own copy of the game for Windows, already installed. [Not every copy works](../README.md#will-my-copy-work).
   If it is installed on a Windows PC, copy its whole folder over. Nothing else from that PC is needed.
 - Steam. On a Steam Deck it is already there.
@@ -22,7 +26,7 @@ On a Steam Deck, do this in desktop mode: Steam button, Power, Switch to Desktop
    beside it under exactly this name:
    ```
    Games/
-     The Lord of the Rings Conquest Recompilation 0.4.2/     from the ZIP
+     The Lord of the Rings Conquest Recompilation 0.5.1/     from the ZIP
        Conquest Launcher.exe
        Conquest Rust.exe
      The Lord of the Rings Conquest/                         your game
@@ -63,12 +67,15 @@ wine "Conquest Launcher.exe"
 | Smooth edges and the sharpest shadows, with DXVK | The campaign for two |
 | Online battles, also between Windows and Wine | Online play with a real Linux PC |
 
-Players on Linux and Windows can play together. Everybody needs the same version.
+Players on Linux and Windows can play together. Everybody needs the same version (0.5.0 and 0.5.1 also fit
+together).
 
 ## If it does not work
 
 - **The launcher does not find the game.** Compare the folder's name with the one above, or press "Choose the folder".
   Your Linux files are on drive `Z:`, for example `Z:\home\deck\Games`.
+- **"cannot reserve the game's address range".** If it says `0x400000` and your version is older than 0.5.1,
+  press "Update" in the launcher. Otherwise please send us the whole message.
 - **It is slow.** In the launcher choose Settings, Display: smooth edges "Off", shadows "Normal". Do not host while
   it is slow: a slow PC slows the match for everybody, also as a guest.
 - **No picture, or a wrong one.** Try another version of Proton. Then try this in the entry's **Properties**, **Launch

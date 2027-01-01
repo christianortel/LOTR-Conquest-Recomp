@@ -23,8 +23,8 @@ pub fn run(program: &'static Program) -> ! {
         std::process::exit(0)
     }
     crate::watch_panics();
-    // The first thread's stack is placed before the game's address range can be
-    // reserved and must stay small, so the game gets a thread of its own.
+    // The first thread's stack is placed before the address range of the game's library
+    // can be reserved and must stay small, so the game gets a thread of its own.
     let game = std::thread::Builder::new().stack_size(system::STACK as usize).spawn(move || start(program));
     match game.map_err(|e| e.to_string()).and_then(|t| t.join().unwrap_or_else(|_| Err("the port itself failed".into()))) {
         Ok(code) => std::process::exit(code),
@@ -113,23 +113,28 @@ fn start(program: &'static Program) -> Result<i32, String> {
             unsafe { conquest_link::DIRECT[at] = Some(f) };
         }
     }
+    let resources = resources(&images[0]);
+    if is_around(&images[0]) { keep_to_room(&mut images[0]); }
     let mut code = Vec::new();
     for image in &images {
         code.extend(image.sections.iter().filter(|s| s.executable()).map(|s| (image.base + s.rva, image.base + s.rva + s.size())));
     }
     let _ = GAME.set(Game {
-        program, table, index: index.try_into().map_err(|_| "index size")?, code,
+        program, range: (images[0].base, images[0].base + images[0].mapped.len() as u32), resources, table, index: index.try_into().map_err(|_| "index size")?, code,
         same_code, dir: dir.clone(), user: user.clone(), nested, collided, raise_exception, rtl_unwind,
     });
 
     unsafe {
         for image in &images {
+            // This program's own header stays: Windows works with it.
+            let skip = if is_around(image) { 0x1000 } else { 0 };
             let mut info: MemoryInfo = core::mem::zeroed();
-            VirtualQuery(image.base, &mut info, 28);
-            if info.alloc_base != image.base || info.state != 0x1000 || (info.size as usize) < image.mapped.len() {
+            VirtualQuery(image.base + skip, &mut info, 28);
+            if info.alloc_base != image.base || info.state != 0x1000 || ((skip + info.size) as usize) < image.mapped.len() {
                 return Err(format!("the address range the game needs is taken (state {:#x}, size {:#x})", info.state, info.size));
             }
-            core::ptr::copy_nonoverlapping(image.mapped.as_ptr(), image.base as *mut u8, image.mapped.len());
+            core::ptr::copy_nonoverlapping(image.mapped.as_ptr().add(skip as usize), (image.base + skip) as *mut u8, image.mapped.len() - skip as usize);
+            if skip != 0 { list_sections(image)?; }
         }
         let lacking = imports::bind(&images);
         if !lacking.is_empty() {
@@ -269,6 +274,18 @@ pub fn is_child() -> bool {
     std::env::var_os(CHILD).is_some()
 }
 
+/// What lies in a range of another process, for a report.
+unsafe fn first_taken(process: P, base: u32, size: u32) -> String {
+    let mut at = base;
+    while at < base + size {
+        let mut info: MemoryInfo = unsafe { core::mem::zeroed() };
+        if unsafe { VirtualQueryEx(process, at, &mut info, 28) } == 0 || info.size == 0 { break; }
+        if info.state != 0x1_0000 { return format!("; taken from {:#x}, {:#x} bytes, kind {:#x}", info.alloc_base, info.base + info.size - info.alloc_base, info.kind); }
+        at = info.base + info.size;
+    }
+    String::new()
+}
+
 /// Tells the player that the game could not go on.
 fn tell_why(path: &Path) {
     let text = std::fs::read(path).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
@@ -286,8 +303,75 @@ fn tell_why(path: &Path) {
     screen::tell(TITLE, &message, 0x10);
 }
 
-/// Starts this program again with the game's address ranges reserved before
-/// anything else in the new process can claim them.
+/// Whether this program is linked around the range of an image (see game_build.rs).
+fn is_around(image: &Image) -> bool {
+    unsafe { GetModuleHandleA(core::ptr::null()) == image.base }
+}
+
+/// A player's copy may have larger icons than there is room for (`conquest_pe` allows it).
+/// Windows gets them from `resources`; at the game's address they would lie on this program.
+fn keep_to_room(image: &mut Image) {
+    // The room is the first section of this program.
+    let room = unsafe {
+        let pe = image.base + ((image.base + 0x3c) as *const u32).read_unaligned();
+        let first = pe + 24 + u32::from(((pe + 20) as *const u16).read_unaligned());
+        0x1000 + ((first + 8) as *const u32).read_unaligned()
+    };
+    image.mapped.truncate(room as usize);
+    for s in &mut image.sections {
+        let left = room.saturating_sub(s.rva);
+        (s.virtual_size, s.raw_size) = (s.virtual_size.min(left), s.raw_size.min(left));
+    }
+}
+
+/// The game looks itself up in the list of sections in its header, for example whether one
+/// of its addresses can be written to. So this program's header lists the game's sections
+/// in place of the room for them.
+unsafe fn list_sections(image: &Image) -> Result<(), String> {
+    const ENTRY: usize = 40;
+    unsafe {
+        let list = |header: *const u8| {
+            let pe = header.add(0x3c).cast::<u32>().read_unaligned() as usize;
+            (pe + 6, header.add(pe + 6).cast::<u16>().read_unaligned() as usize, pe + 24 + header.add(pe + 20).cast::<u16>().read_unaligned() as usize)
+        };
+        let own = image.base as *mut u8;
+        let (count_at, count, at) = list(own);
+        // `Head::read` has checked that the game's list lies in its file.
+        let (_, games, from) = list(image.mapped.as_ptr());
+        let entries = image.mapped.get(from..from + games * ENTRY).filter(|_| at + (count - 1 + games) * ENTRY <= 0x1000 && own.add(at + 12).cast::<u32>().read_unaligned() == 0x1000);
+        let entries = entries.ok_or("the list of the game's sections does not fit")?;
+        let mut old = 0;
+        if VirtualProtect(image.base, 0x1000, PAGE_READWRITE, &mut old) == 0 { return Err(format!("cannot change the program's header (error {})", GetLastError())); }
+        core::ptr::copy(own.add(at + ENTRY), own.add(at + games * ENTRY), (count - 1) * ENTRY);
+        core::ptr::copy_nonoverlapping(entries.as_ptr(), own.add(at), entries.len());
+        for (i, s) in image.sections.iter().enumerate().take(games) { own.add(at + i * ENTRY + 8).cast::<u32>().write_unaligned(s.virtual_size); }
+        own.add(count_at).cast::<u16>().write_unaligned((count - 1 + games) as u16);
+        VirtualProtect(image.base, 0x1000, old, &mut old);
+    }
+    Ok(())
+}
+
+/// Where Windows finds the game's texts and icon: at the game's address, or in a copy of its
+/// header and resources if the header there is this program's.
+fn resources(image: &Image) -> u32 {
+    if !is_around(image) { return image.base; }
+    let size = image.mapped.len() as u32;
+    unsafe {
+        let copy = VirtualAlloc(0, size, 0x2000, PAGE_READWRITE);
+        if copy == 0 { return image.base; }
+        let header = image.sections.iter().map(|s| s.rva).min().unwrap_or(0x1000);
+        for (at, len) in [(0, header)].into_iter().chain(image.sections.iter().filter(|s| s.name == ".rsrc").map(|s| (s.rva, s.size()))) {
+            let len = len.min(size.saturating_sub(at));
+            if len == 0 || VirtualAlloc(copy + at, len, 0x1000, PAGE_READWRITE) == 0 { continue; }
+            core::ptr::copy_nonoverlapping(image.mapped.as_ptr().add(at as usize), (copy + at) as *mut u8, len as usize);
+        }
+        copy
+    }
+}
+
+/// Starts this program again with the address ranges of the game's libraries reserved
+/// before anything else in the new process can claim them. The game's own is part of this
+/// program. The first process stays and tells the player if the game stops.
 fn relaunch(images: &[Image]) -> Result<i32, String> {
     unsafe {
         std::env::set_var(CHILD, "1");
@@ -305,12 +389,13 @@ fn relaunch(images: &[Image]) -> Result<i32, String> {
             return Err(format!("cannot start the game process (error {})", GetLastError()));
         }
         AssignProcessToJobObject(job, pi.process);
-        for image in images {
+        for image in images.iter().filter(|i| !is_around(i)) {
             let size = (image.mapped.len() as u32 + 0xfff) & !0xfff;
             if VirtualAllocEx(pi.process, image.base, size, COMMIT_RESERVE, PAGE_READWRITE) != image.base {
                 let e = GetLastError();
+                let taken = first_taken(pi.process, image.base, size);
                 TerminateProcess(pi.process, 1);
-                return Err(format!("cannot reserve the game's address range at {:#x} (error {e})", image.base));
+                return Err(format!("cannot reserve the game's address range at {:#x} (error {e}{taken})", image.base));
             }
         }
         crate::screen::pass_on_front(pi.pid);

@@ -194,3 +194,7 @@ Laid together: the meeting server and 0.2.1 in one state (above, `merged` 364899
 ## 2026-12-31, version 0.5.0
 
 - New page "Mods" in the settings: switches for the folders in `mods`, written to `conquest.ini`; the comparison of level files takes mods into account. The game also shows pictures of the controller's buttons and has a new fingerprint (6f7b7dfd94262055), so it plays only with 0.5.0. `SAME_GAME` stays empty.
+
+## 2027-01-01, version 0.5.1
+
+- Nothing new in the launcher itself. The game should now start with Proton's usual settings (issue 6), and its own list of online games shows those of 0.5.0 too. The way it plays is the same and it tells the fingerprint of 0.5.0 (6f7b7dfd94262055), so both versions play together: `SAME_GAME` holds both.
