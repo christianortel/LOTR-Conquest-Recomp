@@ -90,6 +90,8 @@ pub fn maths(c: &mut Cpu) {
     if c.ftop() != level { conquest_runtime::log("a mathematical function left something on the x87 stack"); }
     conquest_runtime::log(format!("mathematical functions: {cases} cases, {wrong} differ"));
     unsafe { crate::guard_check::run(c); crate::rate::check(c); crate::release::check(c) };
+    crate::fade::check();
+    crate::limits::check();
     std::process::exit(0);
 }
 

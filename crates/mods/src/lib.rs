@@ -10,6 +10,7 @@
 
 mod check;
 mod controls;
+mod fade;
 pub mod guard;
 mod guard_check;
 mod hosting;

@@ -186,3 +186,7 @@ Laid together: the meeting server and 0.2.1 in one state (above, `merged` 364899
 ## 2026-12-30, version 0.4.2
 
 - The button "Update", the options for smoother edges and sharper shadows, the full name in the ZIP file. The game has a new fingerprint (`495bb51be328db18`: the graphics belong to its source, the way it plays is unchanged), so it plays only with 0.4.2. `SAME_GAME` stays empty.
+
+## 2026-12-31, version 0.4.3
+
+- Nothing new in the launcher itself. The game has a new fingerprint (`1538d89a116c961e`: two reported bugs and the black sheets at 4K), so it plays only with 0.4.3. `SAME_GAME` stays empty.

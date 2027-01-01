@@ -305,13 +305,29 @@ unsafe fn f_0067d7d3(c: &mut Cpu) {
     // is the same for the game, and the PC only gives what is used.
     let (reached, used) = (REACHED.load(Relaxed), r32(BLOCK_USED));
     if used > reached {
-        core::ptr::write_bytes(reached as *mut u8, 0xab, (used - reached) as usize);
+        conquest_runtime::forwards("when the game's own memory grew");
+        // Once it went wrong, nothing is filled any more.
+        static LEAVE: AtomicBool = AtomicBool::new(false);
+        if !LEAVE.load(Relaxed) && let Some(at) = fill_new(reached, used) {
+            LEAVE.store(true, Relaxed);
+            log(format!("the game's own memory grew from {reached:#x} to {used:#x}, but {at:#x} was in use already: new memory stays as it is"));
+        }
         REACHED.store(used, Relaxed);
     }
     static NOTED: AtomicBool = AtomicBool::new(false);
     if c.eax == !0 && !NOTED.swap(true, Relaxed) {
         log(format!("the game's own memory is full: {} KiB more do not fit into its {} MiB", bytes >> 10, (r32(BLOCK_END) - r32(BLOCK)) >> 20));
     }
+}
+
+/// Fills new memory with ABh. It is all zero then; if not, something in there is in use
+/// already and all of it stays as it is. That was so on one player's PC, where the game
+/// crashed before its menus. The answer is the first place in use.
+unsafe fn fill_new(from: u32, to: u32) -> Option<u32> {
+    let new = core::slice::from_raw_parts_mut(from as *mut u8, (to - from) as usize);
+    let used = new.iter().position(|&b| b != 0);
+    if used.is_none() { new.fill(0xab); }
+    used.map(|n| from + n as u32)
 }
 
 // ---- shaders that are missing or do not work ----
@@ -370,4 +386,17 @@ unsafe fn f_006a6476(c: &mut Cpu) {
         note(format!("shader missing in the pack: vertex shader {name:08x} of the menus"));
         c.eax = r32(manager + NO_VERTEX_SHADER);
     }
+}
+
+/// Part of `CONQUEST_CHECK=1`.
+pub fn check() {
+    let mut block = vec![0u8; 0x6000];
+    let from = block.as_mut_ptr() as u32;
+    let new = unsafe { fill_new(from, from + 0x3000) };
+    let filled = block[..0x3000].iter().all(|&b| b == 0xab) && block[0x3000..].iter().all(|&b| b == 0);
+    block[0x5001] = 7;
+    let used = unsafe { fill_new(from + 0x3000, from + 0x6000) };
+    let kept = (0x3000..0x6000).all(|n| block[n] == if n == 0x5001 { 7 } else { 0 });
+    let wrong = [new.is_none(), filled, used == Some(from + 0x5001), kept].into_iter().filter(|ok| !ok).count();
+    log(format!("new memory: 4 cases, {wrong} differ"));
 }

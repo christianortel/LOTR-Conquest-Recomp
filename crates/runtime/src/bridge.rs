@@ -23,6 +23,8 @@ pub struct Thread {
     /// A float result crossing the boundary, if `has_st` is not zero.
     st: F80,
     has_st: u32,
+    /// Not zero if the last native function left the direction flag set.
+    backwards: u32,
     stack: u32,
     /// Running functions that can be resumed part way, innermost first.
     pub frames: *mut Frame,
@@ -58,7 +60,7 @@ fn create() -> *mut Thread {
         assert!(stack != 0, "no memory for a host stack");
         let mut old = 0;
         VirtualProtect(stack, 4096, PAGE_NOACCESS, &mut old);
-        let mut t = Box::new(Thread { cpu: Cpu::new(), st: F80::ZERO, has_st: 0, stack, frames: core::ptr::null_mut() });
+        let mut t = Box::new(Thread { cpu: Cpu::new(), st: F80::ZERO, has_st: 0, backwards: 0, stack, frames: core::ptr::null_mut() });
         t.cpu.host_esp = stack + size - 64;
         let t = Box::into_raw(t);
         threads.push((OpenThread(0x10_0000, 0, GetCurrentThreadId()), t as u32));
@@ -85,6 +87,9 @@ unsafe extern "C" fn native_call(_t: *mut Thread, _target: u32) {
         "call eax",
         "mov [esi+{esp}], esp", "mov esp, [esi+{host}]", "pop dword ptr [esi+{host}]",
         "mov [esi+{eax}], eax", "mov [esi+{edx}], edx",
+        // The direction flag has to be clear here, or the next filled or copied block of
+        // memory goes downwards, over what lies below it.
+        "pushfd", "cld", "pop ecx", "and ecx, 0x400", "mov [esi+{back}], ecx",
         // A float result is left on the x87 stack; empty means there is none.
         "xor ecx, ecx", "fxam", "fnstsw ax", "and ah, 0x45", "cmp ah, 0x41", "je 2f",
         "fstp tbyte ptr [esi+{st}]", "inc ecx",
@@ -92,7 +97,7 @@ unsafe extern "C" fn native_call(_t: *mut Thread, _target: u32) {
         "pop edi", "pop esi", "pop ebx", "pop ebp", "ret",
         host = const offset_of!(Cpu, host_esp), esp = const offset_of!(Cpu, esp),
         eax = const offset_of!(Cpu, eax), ecx = const offset_of!(Cpu, ecx), edx = const offset_of!(Cpu, edx),
-        st = const offset_of!(Thread, st), has = const offset_of!(Thread, has_st),
+        st = const offset_of!(Thread, st), has = const offset_of!(Thread, has_st), back = const offset_of!(Thread, backwards),
     )
 }
 
@@ -100,6 +105,7 @@ pub unsafe fn call_native(c: &mut Cpu, target: u32) {
     let t = c as *mut Cpu as *mut Thread;
     unsafe {
         native_call(t, target);
+        if (*t).backwards != 0 { crate::went_backwards(|| format!("{target:#010x} in {}", crate::module_at(target))); }
         if (*t).has_st != 0 {
             (*t).cpu.fpush((*t).st);
         }
@@ -154,4 +160,32 @@ unsafe extern "C" fn enter_guest(c: *mut Cpu, frame: *const [u32; 7]) -> u32 {
 #[unsafe(naked)]
 pub unsafe extern "C" fn start_guest(_va: u32) {
     naked_asm!("mov eax, [esp+4]", "jmp {entry}", entry = sym guest_entry)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// As a driver with this fault would.
+    #[unsafe(naked)]
+    unsafe extern "C" fn leaves_it_set() { naked_asm!("std", "mov eax, 7", "ret") }
+
+    #[test]
+    fn the_direction_flag_is_clear_after_native_code() {
+        let mut stack = [0u32; 1024];
+        unsafe {
+            let c = &mut (*thread()).cpu;
+            c.esp = stack.as_mut_ptr().add(1000) as u32;
+            native_call(thread(), leaves_it_set as *const () as u32);
+            let mut flags: u32;
+            core::arch::asm!("pushfd", "pop {}", out(reg) flags);
+            assert_eq!(flags & 0x400, 0);
+            assert_eq!((c.eax, (*thread()).backwards), (7, 0x400));
+            c.esp = stack.as_mut_ptr().add(1000) as u32;
+            core::arch::asm!("std");
+            crate::forwards("a test");
+            core::arch::asm!("pushfd", "pop {}", out(reg) flags);
+            assert_eq!(flags & 0x400, 0);
+        }
+    }
 }

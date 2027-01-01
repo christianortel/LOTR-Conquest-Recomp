@@ -11,18 +11,18 @@ dependencies = [
 
 [[package]]
 name = "conquest-cpu"
-version = "0.4.2"
+version = "0.4.3"
 
 [[package]]
 name = "conquest-link"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "conquest-cpu",
 ]
 
 [[package]]
 name = "conquest-pe"
-version = "0.4.2"
+version = "0.4.3"
 
 [[package]]
 name = "iced-x86"

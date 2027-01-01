@@ -340,6 +340,19 @@ unsafe extern "system" fn on_unhandled(p: *mut ExceptionPointers) -> i32 {
     unsafe { report(p, "unhandled exception") }
 }
 
+/// Clears the direction flag, and notes who left it set: everybody has to leave it clear,
+/// but a driver or another program inside this one may not. `place` is where it was seen.
+pub fn forwards(place: &str) {
+    let flags: u32;
+    unsafe { core::arch::asm!("pushfd", "cld", "pop {}", out(reg) flags) };
+    if flags & 0x400 != 0 { went_backwards(|| place.into()); }
+}
+#[cold]
+fn went_backwards(place: impl Fn() -> String) {
+    static NOTED: AtomicU32 = AtomicU32::new(0);
+    if NOTED.fetch_add(1, Ordering::Relaxed) < 20 { log(format!("the direction flag was left set, and is cleared: {}", place())); }
+}
+
 /// The library an address belongs to.
 fn module_at(at: u32) -> String {
     let (mut module, mut name) = (0, [0u16; 260]);

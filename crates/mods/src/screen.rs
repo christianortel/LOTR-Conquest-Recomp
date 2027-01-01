@@ -115,7 +115,11 @@ unsafe fn f_008ff874(c: &mut Cpu) {
     if caller == 0x93_b885 {
         *HUD_CUT.lock().unwrap() = if narrowed { ((w - r) as f64, left as f64) } else { (0.0, 0.0) };
     }
-    if caller == 0x93_b885 { *VIEW.lock().unwrap() = narrowed.then(|| [rf32(at), w, rf32(at) + left, r]); }
+    if caller == 0x93_b885 {
+        // Also where the picture is larger than the sheets, as with 3840 x 2160.
+        let (left, r) = if narrowed { (left, r) } else { (0.0, w) };
+        *VIEW.lock().unwrap() = (narrowed || w > SHEET.0 || h > SHEET.1).then(|| [rf32(at), w, rf32(at) + left, r]);
+    }
     if !narrowed { return; }
     wf32(size, r);
     wf32(at, if text_box { 0.0 } else { rf32(at) + left });
@@ -136,6 +140,9 @@ unsafe fn f_00725c3b(c: &mut Cpu) {
     o_00725c3b(c)
 }
 
+/// How large the HUD's black sheets are, in pixels of the screen.
+const SHEET: (f32, f32) = (3000.0, 2000.0);
+
 /// Draws movie eax.
 #[unsafe(no_mangle)]
 unsafe fn f_00746d28(c: &mut Cpu) {
@@ -147,10 +154,11 @@ unsafe fn f_00746d28(c: &mut Cpu) {
     let (shift, wide) = SHIFT.lock().unwrap()[id];
     if movie != 0 && wide > 0.0 {
         set_number(c, movie, c"_root._x", shift);
-        // These are 3000 wide.
-        let scale = (wide / 3000.0 * 100.0).ceil().max(100.0);
+        let over = |size: f64, sheet: f32| (size / sheet as f64 * 100.0).ceil().max(100.0);
+        let scale = over(wide, SHEET.0);
+        set_number(c, movie, c"_root.m_fade._yscale", over(size().1 as f64, SHEET.1));
         for path in [c"_root.m_fade._xscale", c"_root.m_letterbox_top._xscale", c"_root.m_letterbox_bottom._xscale"] { set_number(c, movie, path, scale); }
-        widen_sheets(c, movie, shift, wide);
+        if shift > 0.0 { widen_sheets(c, movie, shift, wide); }
     }
     o_00746d28(c);
 }
