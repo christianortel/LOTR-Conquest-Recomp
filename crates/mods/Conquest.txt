@@ -99,6 +99,9 @@ wrap 00731216                       # shows a question of the HUD: "play as hero
 wrap 00730074                       # what a text calls an action: the picture of a button, while a controller is used
 wrap 0072fe1a                       # puts it into the text: one stick in the place of four keys for walking
 wrap 007303c7                       # a line of the list of moves: the buttons in letters
+wrap 007309db                       # a hint: made for the keys and for the controller
+wrap 0093ab54                       # ... and given to the HUD
+wrap 00732c37                       # once per picture of the HUD: the other hint, when the player changes
 wrap 00700ca8                       # begins to read a film: whether it is the HUD
 wrap 00748a8a                       # a picture of a film: remembers the buttons
 wrap 0087603a                       # a texture by its name: the HUD's buttons are not there, so that a file is read

@@ -26,7 +26,7 @@ On a Steam Deck, do this in desktop mode: Steam button, Power, Switch to Desktop
    beside it under exactly this name:
    ```
    Games/
-     The Lord of the Rings Conquest Recompilation 0.5.1/     from the ZIP
+     The Lord of the Rings Conquest Recompilation 0.5.2/     from the ZIP
        Conquest Launcher.exe
        Conquest Rust.exe
      The Lord of the Rings Conquest/                         your game
@@ -67,7 +67,7 @@ wine "Conquest Launcher.exe"
 | Smooth edges and the sharpest shadows, with DXVK | The campaign for two |
 | Online battles, also between Windows and Wine | Online play with a real Linux PC |
 
-Players on Linux and Windows can play together. Everybody needs the same version (0.5.0 and 0.5.1 also fit
+Players on Linux and Windows can play together. Everybody needs the same version (0.5.0, 0.5.1 and 0.5.2 also fit
 together).
 
 ## If it does not work

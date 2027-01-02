@@ -23,7 +23,7 @@ use tunnel::{Host, HostSettings, Key, Meet, Problem, Reach, Settings};
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Versions with the same fingerprint as this one, itself included: they play together. The same
 /// ones stand in SAME_GAME of the launcher (real_net.rs). Empty if there is no other.
-const SAME_GAME: &[&str] = &["0.5.0", "0.5.1"];
+const SAME_GAME: &[&str] = &["0.5.0", "0.5.1", "0.5.2"];
 pub fn plays_with(version: &str) -> bool { version == VERSION || [version, VERSION].iter().all(|v| SAME_GAME.contains(v)) }
 #[test]
 fn the_list_shows_versions_that_fit() {

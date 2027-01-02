@@ -135,6 +135,8 @@ unsafe fn f_00725c3b(c: &mut Cpu) {
         0x9e_b9a4 => wf64(args + 0x28, rf64(args + 0x28) - cut),
         // exSetCrosshairPos: x, counted from the HUD's area.
         0x9e_bb68 => wf64(args + 8, rf64(args + 8) - left),
+        // exCloseTextBox
+        0x9e_bca8 => crate::controls::hint_closed(rf64(args + 8)),
         _ => {}
     }
     o_00725c3b(c)

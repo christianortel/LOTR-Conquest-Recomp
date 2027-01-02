@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.5.1" src="https://img.shields.io/badge/version-0.5.1-c9a227">
+  <img alt="Version 0.5.2" src="https://img.shields.io/badge/version-0.5.2-c9a227">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2b5797">
   <img alt="Written in Rust" src="https://img.shields.io/badge/written%20in-Rust-8a3b12">
   <a href="https://discord.gg/FnmYZBuXJg"><img alt="Discord" src="https://img.shields.io/badge/Discord-find%20a%20match-5865F2"></a>
@@ -85,7 +85,7 @@ game folder. If it says no, please [tell us what it says](https://github.com/chr
 
 1. Download the ZIP from [Releases](https://github.com/christianortel/LOTR-Conquest-Recomp/releases) and unpack all of it into a new folder, not into Program Files.
 2. Start `Conquest Launcher.exe`. It looks for your game; if it does not find it, show it the folder.
-3. Choose "Play alone", "Host a game" or "Join a game". Everybody who plays together needs the same version (0.5.0 and 0.5.1 also fit together).
+3. Choose "Play alone", "Host a game" or "Join a game". Everybody who plays together needs the same version (0.5.0, 0.5.1 and 0.5.2 also fit together).
 4. **Newer versions** come with the button "Update" in the launcher. Version 0.4.1 and older do not have it yet: download once more by hand, and unpack over the old files. Settings and saved games stay.
 
 **Linux or Steam Deck?** There is no Linux version, but the Windows version runs in our tests with Wine. Since 0.5.1 it

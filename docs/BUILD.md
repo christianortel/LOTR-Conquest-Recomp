@@ -6,7 +6,7 @@ Two programs come out: `Conquest Rust.exe` (the game, 32-bit) and
 
 ## 1. What a PC needs
 
-The versions are those of the PC where 0.5.1 was built. Newer ones will probably
+The versions are those of the PC where 0.5.2 was built. Newer ones will probably
 do, except where it says so.
 
 | Needed | Version used | Where from |
@@ -80,7 +80,7 @@ bash launcher/build.sh    # the launcher  -> launcher/dist/Conquest Launcher.exe
 ```
 
 `build.sh` prints the version, the SHA-256 and the **fingerprint**. Two players can
-only play together if their games have the same fingerprint. For 0.5.0 and 0.5.1 it is
+only play together if their games have the same fingerprint. For 0.5.0, 0.5.1 and 0.5.2 it is
 `6f7b7dfd94262055`. If yours is another one, something
 that belongs to the game has changed; then everybody needs the new program.
 
@@ -101,6 +101,7 @@ see [meeting-server.md](meeting-server.md).
 | `cargo test -p conquest-tunnel -p conquest-meet -p conquest-pe -p conquest-recompiler` | the connection, the meeting server, the check of the game's files | 17 min |
 | `cargo test -p conquest-overlay` | which files of a mod count | 1 s |
 | `bash tests/mods.sh <game program>` | mods in the real game: a picture, a bank of sounds, a film, a level, a patch | 2 min |
+| `bash tests/hints.sh <game program>` | the hints change at once between keyboard and controller: one, four together, one that stops the game | 2 min |
 | `MODS=yes bash tests/together/other.sh <game program>` | a guest whose mod changes the level is told so | 4 min |
 | `cd launcher && cargo test` | the launcher, with a pretended game | some minutes |
 | `bash tests/together/all.sh <folder with both programs>` | real copies of the finished game play together, unseen, on this PC only | 6 to 11 min |

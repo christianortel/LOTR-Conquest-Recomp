@@ -12,6 +12,9 @@ unsafe extern "Rust" {
     fn o_00730074(c: &mut Cpu);
     fn o_0072fe1a(c: &mut Cpu);
     fn o_0087603a(c: &mut Cpu);
+    fn o_007309db(c: &mut Cpu);
+    fn o_0093ab54(c: &mut Cpu);
+    fn o_00732c37(c: &mut Cpu);
     fn o_007303c7(c: &mut Cpu);
     fn o_00700ca8(c: &mut Cpu);
     fn o_00748a8a(c: &mut Cpu);
@@ -155,19 +158,15 @@ pub unsafe fn own_buttons(player: u32) {
 
 /// Whether the player's last press was on a controller. Before the first one the keyboard counts.
 static ON_PAD: AtomicBool = AtomicBool::new(false);
-/// Until when the pictures are to be seen, in seconds since the start: a hint that stands there
-/// with them should not get holes as soon as a key is pressed.
-static SEEN_UNTIL: AtomicU32 = AtomicU32::new(0);
-fn seconds() -> u32 {
-    static START: OnceLock<std::time::Instant> = OnceLock::new();
-    START.get_or_init(std::time::Instant::now).elapsed().as_secs() as u32
-}
+/// A text is being made for the other of the two, see `f_007309db`.
+static OTHER: AtomicBool = AtomicBool::new(false);
+/// Whether texts are to name the controller's buttons.
+fn for_pad() -> bool { ON_PAD.load(Relaxed) != OTHER.load(Relaxed) }
 /// Looks which of his keys and buttons are down, once per sample. A mouse that is only moved
 /// says nothing: it may have been bumped.
 pub unsafe fn last_used(player: u32) {
     let down = |map: u32, kind: u8| entries(player + map).any(|e| r8(e + 4) == kind && matches!(r8(e + 0xc), 2 | 3) && !(kind == 2 && r32(e + 8) >= 8));
     if down(0x10, 3) { ON_PAD.store(true, Relaxed); } else if down(0x60, 1) || down(0x38, 2) { ON_PAD.store(false, Relaxed); }
-    if ON_PAD.load(Relaxed) { SEEN_UNTIL.store(seconds() + 10, Relaxed); }
 }
 
 /// For each place in the controller's table, from 1 on: the picture, and its name in letters.
@@ -195,7 +194,7 @@ unsafe fn f_00730074(c: &mut Cpu) {
 }
 unsafe fn name_of(action: u32) -> Option<u32> {
     static TEXTS: OnceLock<[[Vec<u16>; 2]; 24]> = OnceLock::new();
-    if !ON_PAD.load(Relaxed) { return None; }
+    if !for_pad() { return None; }
     let manager = r32(0xcd_7fa8);
     let players = if manager == 0 { 0 } else { r32(manager + 0x5554) };
     let player = if players == 0 { 0 } else { r32(players) };
@@ -228,7 +227,7 @@ unsafe fn f_007303c7(c: &mut Cpu) {
 unsafe fn f_0072fe1a(c: &mut Cpu) {
     static WALKING: OnceLock<[Vec<u16>; 2]> = OnceLock::new();
     let (text, what, with) = (r32(c.esp + 12), r32(c.esp + 16), r32(c.esp + 20));
-    if ON_PAD.load(Relaxed) && (r16(with) == b'<' as u16 || r16(with) == b'L' as u16 && r16(with + 2) == b'S' as u16) {
+    if for_pad() && (r16(with) == b'<' as u16 || r16(with) == b'L' as u16 && r16(with + 2) == b'S' as u16) {
         let [one, four] = WALKING.get_or_init(|| ["(/KeyLJoyU/)", "(/KeyLJoyU/),(/KeyLJoyL/),(/KeyLJoyD/),(/KeyLJoyR/)"].map(|t| t.encode_utf16().chain([0]).collect()));
         let is = |at: u32, t: &[u16]| t.iter().enumerate().all(|(i, &v)| unsafe { r16(at + i as u32 * 2) } == v);
         // Only if they stand there: the caller repeats this until no placeholder is left.
@@ -236,6 +235,56 @@ unsafe fn f_0072fe1a(c: &mut Cpu) {
         if is(what, one) && (0..end).any(|i| is(text + i * 2, &four[..four.len() - 1])) { w32(c.esp + 16, four.as_ptr() as u32); }
     }
     o_0072fe1a(c)
+}
+
+/// The hints in the HUD's four boxes; Training shows several at once. The game writes each once,
+/// with the names of that moment, and it stays until the level takes it away. So it is made for the
+/// keyboard and for the controller, and the other one is put there when the player changes: no
+/// picture stands there for somebody at the keyboard, and no gap where one was.
+struct Hint { hud: u32, call: [u32; 7], texts: [Vec<u16>; 2], pad: bool }
+static HINTS: Mutex<[Option<Hint>; 4]> = Mutex::new([const { None }; 4]);
+static OTHER_TEXT: Mutex<Vec<u16>> = Mutex::new(Vec::new());
+static HINT_OF: AtomicU32 = AtomicU32::new(0);
+/// Makes a hint ([esp + 4]: the HUD, [esp + 8]: what the level wants) and gives it to the film.
+#[unsafe(no_mangle)]
+unsafe fn f_007309db(c: &mut Cpu) {
+    let args = [r32(c.esp + 4), r32(c.esp + 8)];
+    HINT_OF.store(args[0], Relaxed);
+    OTHER.store(true, Relaxed);
+    crate::online::call(c, o_007309db, |_| {}, &args);
+    OTHER.store(false, Relaxed);
+    o_007309db(c);
+    HINT_OF.store(0, Relaxed);
+}
+/// Gives it to the film: [esp + 4] the film, then the text, the number of the box and four about
+/// its place.
+#[unsafe(no_mangle)]
+unsafe fn f_0093ab54(c: &mut Cpu) {
+    let call: [u32; 7] = core::array::from_fn(|i| unsafe { r32(c.esp + 4 + 4 * i as u32) });
+    let text: Vec<u16> = (0..0x3ff).map(|i| unsafe { r16(call[1] + 2 * i) }).take_while(|&v| v != 0).chain([0]).collect();
+    if OTHER.load(Relaxed) {
+        *OTHER_TEXT.lock().unwrap() = text;
+        c.esp += 0x20;
+        return;
+    }
+    let (hud, pad, other) = (HINT_OF.load(Relaxed), ON_PAD.load(Relaxed), std::mem::take(&mut *OTHER_TEXT.lock().unwrap()));
+    HINTS.lock().unwrap()[call[2] as usize & 3] = (hud != 0 && !other.is_empty() && other != text).then(|| Hint { hud, call, pad, texts: if pad { [other, text] } else { [text, other] } });
+    o_0093ab54(c)
+}
+/// The level has taken the hint of this box away.
+pub fn hint_closed(number: f64) { if let Some(h) = HINTS.lock().unwrap().get_mut(number as usize) { *h = None; } }
+/// The HUD (ecx), once per picture, also while a hint or the menu stops the game.
+#[unsafe(no_mangle)]
+unsafe fn f_00732c37(c: &mut Cpu) {
+    let (hud, pad) = (c.ecx, ON_PAD.load(Relaxed));
+    let again: Vec<_> = HINTS.lock().unwrap().iter_mut().flatten().filter(|h| h.hud == hud && h.pad != pad && h.call[0] == r32(r32(hud + 0x14) + 0x24))
+        .map(|h| { h.pad = pad; (h.call, h.texts[pad as usize].clone()) }).collect();
+    for (call, text) in again {
+        for (i, &v) in text.iter().enumerate() { w16(call[1] + 2 * i as u32, v); }
+        conquest_runtime::log(format!("hint {} now names the {}", call[2] & 3, if pad { "controller's buttons" } else { "keys" }));
+        crate::online::call(c, o_0093ab54, |_| {}, &call);
+    }
+    o_00732c37(c)
 }
 
 // The films also have these pictures in fixed places, which the PC version hides by the empty
@@ -256,7 +305,7 @@ unsafe fn f_00700ca8(c: &mut Cpu) {
         let path: Vec<u8> = (0..if name == 0 { 0 } else { 260 }).map(|i| unsafe { r8(name + i) }).take_while(|&v| v != 0).collect();
         let file = path.rsplit(|&v| v == b'\\' || v == b'/').next().unwrap_or(&[]);
         let hud = [&b"flashui.gfx"[..], b"flashui_mp.gfx"].iter().any(|n| file.eq_ignore_ascii_case(n)) && buttons::ready();
-        if hud { *IMAGES.lock().unwrap() = (Vec::new(), 0); }
+        if hud { *IMAGES.lock().unwrap() = (Vec::new(), 0); *HINTS.lock().unwrap() = [const { None }; 4]; }
         HUD.store(hud, Relaxed);
     }
     o_00700ca8(c)
@@ -306,7 +355,7 @@ unsafe fn f_0087603a(c: &mut Cpu) {
 /// What is drawn for a picture from a file (ecx). [esp + 4]: who draws.
 #[unsafe(no_mangle)]
 unsafe fn f_008b2635(c: &mut Cpu) {
-    if SEEN_UNTIL.load(Relaxed) <= seconds() {
+    if !ON_PAD.load(Relaxed) {
         let images = IMAGES.lock().unwrap();
         // The same for a picture from the level.
         if images.1 != 0 && images.0.contains(&c.ecx) { c.ecx = images.1; drop(images); return f_00452db5(c); }

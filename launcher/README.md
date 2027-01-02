@@ -10,14 +10,14 @@ This is an early version. Two friends in different homes have played a campaign 
 
 - A PC with Windows 10 or 11.
 - Your own copy of the game for Windows. It is not included. Not every copy works yet. The launcher looks at yours and tells you.
-- "Conquest Launcher.exe" and "Conquest Rust.exe", together in one folder. Everybody who plays together needs the same version of both (0.5.0 and 0.5.1 also fit together).
+- "Conquest Launcher.exe" and "Conquest Rust.exe", together in one folder. Everybody who plays together needs the same version of both (0.5.0, 0.5.1 and 0.5.2 also fit together).
 
 Never give your folder "user" to anybody. It holds your saved games and your settings.
 
 ## The first start
 
 1. If you got a ZIP file, unpack all of it into a new folder.
-2. Start "Conquest Launcher.exe". Windows may say that it does not know the program. If you got it from the project's page, github.com/christianortel/conquest-recomp, and want to start it, choose "More info", then "Run anyway".
+2. Start "Conquest Launcher.exe". Windows may say that it does not know the program. If you got it from the project's page, github.com/christianortel/LOTR-Conquest-Recomp, and want to start it, choose "More info", then "Run anyway".
 3. The launcher looks for your game. If it does not find it, choose the folder yourself. It is the one with "Conquest.exe" in it.
 4. Type the name your friends will see.
 
@@ -85,11 +85,11 @@ Try these in this order:
 3. **Let somebody else host.** This is the quickest way to find out whose connection works. Those who only join do not have to change anything.
 4. **Check Windows on the host's PC.** In the launcher: Help, "Windows blocks the game".
 5. **Change the host's router.** In the launcher: Help, "My friends cannot join". It explains what to switch on.
-6. **Compare your versions.** The number is at the bottom of the launcher's window. Both of you need the same one; 0.5.0 and 0.5.1 also fit together.
+6. **Compare your versions.** The number is at the bottom of the launcher's window. Both of you need the same one; 0.5.0, 0.5.1 and 0.5.2 also fit together.
 
 Some internet connections, mostly mobile ones, cannot host at all. No setting helps there. Another player has to host.
 
-If something else is wrong, choose Help, "Save a report", and tell about it at github.com/christianortel/conquest-recomp/issues. Read the file first: what you put there is public. Your names, internet addresses and invites are taken out.
+If something else is wrong, choose Help, "Save a report", and tell about it at github.com/christianortel/LOTR-Conquest-Recomp/issues. Read the file first: what you put there is public. Your names, internet addresses and invites are taken out.
 
 ## What is not there yet
 
