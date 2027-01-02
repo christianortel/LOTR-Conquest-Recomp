@@ -6,7 +6,7 @@ Two programs come out: `Conquest Rust.exe` (the game, 32-bit) and
 
 ## 1. What a PC needs
 
-The versions are those of the PC where 0.5.2 was built. Newer ones will probably
+The versions are those of the PC where 0.5.3 was built. Newer ones will probably
 do, except where it says so.
 
 | Needed | Version used | Where from |
@@ -80,7 +80,7 @@ bash launcher/build.sh    # the launcher  -> launcher/dist/Conquest Launcher.exe
 ```
 
 `build.sh` prints the version, the SHA-256 and the **fingerprint**. Two players can
-only play together if their games have the same fingerprint. For 0.5.0, 0.5.1 and 0.5.2 it is
+only play together if their games have the same fingerprint. For 0.5.0 to 0.5.3 it is
 `6f7b7dfd94262055`. If yours is another one, something
 that belongs to the game has changed; then everybody needs the new program.
 

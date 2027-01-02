@@ -15,12 +15,13 @@ const CRATES: &str = "@crates@";
 /// An entry counts for exactly these files. After any later change the computed number is
 /// another one, and the entry falls out by itself: do not carry it over without a new proof.
 const PLAYS_LIKE: [(u64, u64); 1] = [
-    // 0.5.2, like 0.5.1 and 0.5.0: the hints with button pictures change at once (controls.rs and
-    // screen.rs of the mods, three more wraps in Conquest.txt), and the list of online games knows
-    // the three versions (hosting.rs). With those put back the files make the number of 0.5.1,
-    // fa92e650ebbe4331, whose own proof stands in its history. Battles on Weathertop with 0.5.1 and
-    // with 0.5.0, each version once as the host, 1 Jan 2027: same places, same health in both copies.
-    (0xd570_f466_eadf_94f6, 0x6f7b_7dfd_9426_2055),
+    // 0.5.3, like 0.5.0 to 0.5.2: the pictures of the controller's buttons (controls.rs and play.rs
+    // of the mods; buttons.rs, controller.rs, playstation.rs, picture.rs, settings.rs, system.rs and
+    // lib.rs of the runtime), and the list of online games knows the four versions (hosting.rs).
+    // With those put back the files make the number of 0.5.2, d570f466eadf94f6, whose own proof
+    // stands in its history. Battles on Weathertop with 0.5.2, 0.5.1 and 0.5.0, each version once
+    // as the host, 1 Jan 2027: same places, same health in both copies.
+    (0x609e_cf1b_f522_d527, 0x6f7b_7dfd_9426_2055),
 ];
 
 fn main() {

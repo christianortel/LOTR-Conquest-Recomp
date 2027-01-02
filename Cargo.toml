@@ -5,7 +5,7 @@ exclude = ["generated", "launcher", "compare"]
 
 [workspace.package]
 # The same number is in launcher/Cargo.toml.
-version = "0.5.2"
+version = "0.5.3"
 edition = "2024"
 publish = false
 

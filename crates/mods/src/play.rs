@@ -7,6 +7,7 @@
 //! and `12 size 1920 1080 1` the same in exclusive full screen (only with
 //! `CONQUEST_SHOW=1`). `20 close`
 //! closes the window, at any time: also during films and while a level loads.
+//! `8 playstation` and `8 xbox`: as if the controller were of that kind.
 //! It goes into the game's input samples, not into Windows, so it reaches no
 //! other program. The log tells what the game made of it.
 
@@ -36,6 +37,11 @@ pub fn load() {
         if name == "close" {
             // Only a thread of its own gets to it whatever the game is doing.
             std::thread::spawn(move || { std::thread::sleep(Duration::from_secs_f32(from)); conquest_runtime::screen::close_window() });
+            return None;
+        }
+        if name == "xbox" || name == "playstation" {
+            let is = name == "playstation";
+            std::thread::spawn(move || { std::thread::sleep(Duration::from_secs_f32(from)); conquest_runtime::controller::pretend(is) });
             return None;
         }
         if name == "size" {

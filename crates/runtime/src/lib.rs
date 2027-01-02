@@ -3,6 +3,7 @@
 
 pub mod bridge;
 pub mod buttons;
+pub mod controller;
 mod campaign;
 mod clipboard;
 mod firewall;
@@ -16,6 +17,7 @@ mod net;
 pub mod online;
 pub mod overlay;
 mod picture;
+mod playstation;
 pub mod screen;
 mod seh;
 pub mod settings;

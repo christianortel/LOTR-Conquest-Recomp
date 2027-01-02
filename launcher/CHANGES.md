@@ -202,3 +202,7 @@ Laid together: the meeting server and 0.2.1 in one state (above, `merged` 364899
 ## 2027-01-01, version 0.5.2
 
 - Nothing new in the launcher itself. In the game the pictures of the controller's buttons go at once when the player uses the keyboard or the mouse (issue 2). The way it plays is the same and it tells the fingerprint of 0.5.0 (6f7b7dfd94262055), so 0.5.0, 0.5.1 and 0.5.2 play together: `SAME_GAME` holds all three.
+
+## 2027-01-01, version 0.5.3
+
+- New under More, Controls: "Button pictures in the game" (`button_pictures` in conquest.ini): as your controller, Xbox or PlayStation. The game draws the PlayStation ones and looks which controller is behind the one that Windows knows; and the button pictures are no longer grey squares after a change of the resolution. The way it plays is the same and it tells the fingerprint of 0.5.0 (6f7b7dfd94262055), so 0.5.0 to 0.5.3 play together: `SAME_GAME` holds all four.

@@ -6,15 +6,15 @@ use crate::settings::settings;
 use crate::win::*;
 use crate::{game, log};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn CreateThread(sa: P, size: u32, f: P, arg: P, flags: u32, id: *mut u32) -> P;
-    fn ReadFile(h: P, b: P, n: u32, done: *mut u32, o: P) -> i32;
-    fn GetOverlappedResult(h: P, o: P, done: *mut u32, wait: i32) -> i32;
+    pub(crate) fn ReadFile(h: P, b: P, n: u32, done: *mut u32, o: P) -> i32;
+    pub(crate) fn GetOverlappedResult(h: P, o: P, done: *mut u32, wait: i32) -> i32;
     fn GetFileSizeEx(h: P, size: *mut u64) -> i32;
     fn GetFinalPathNameByHandleW(h: P, name: *mut u16, n: u32, flags: u32) -> u32;
     fn TerminateThread(h: P, code: u32) -> i32;
@@ -302,11 +302,16 @@ static PLACE: AtomicU32 = AtomicU32::new(0);
 /// The game asks for one of four places; the first is that of `PLACE`, the others are empty.
 pub unsafe extern "system" fn pad_state(n: u32, out: P) -> u32 {
     if n != 0 { return NOT_CONNECTED; }
+    static THERE: AtomicBool = AtomicBool::new(false);
     let at = PLACE.load(Relaxed);
     for n in (at..4).chain(0..at) {
         let r = unsafe { real_pad(n, out) };
-        if r != NOT_CONNECTED { PLACE.store(n, Relaxed); return r; }
+        if r != NOT_CONNECTED {
+            if PLACE.swap(n, Relaxed) != n || !THERE.swap(true, Relaxed) { crate::controller::look(Some(n)); }
+            return r;
+        }
     }
+    THERE.store(false, Relaxed);
     NOT_CONNECTED
 }
 unsafe fn real_pad(n: u32, out: P) -> u32 {

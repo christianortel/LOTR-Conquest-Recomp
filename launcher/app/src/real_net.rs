@@ -141,11 +141,11 @@ impl Net for RealNet {
 /// The public list names only the version. Versions whose game programs have the same fingerprint
 /// as this one stand here, itself included: they play together. Whoever comes
 /// is compared by the fingerprint itself in any case.
-const SAME_GAME: &[&str] = &["0.5.0", "0.5.1", "0.5.2"];
+const SAME_GAME: &[&str] = &["0.5.0", "0.5.1", "0.5.2", "0.5.3"];
 fn other_version(theirs: &str, ours: &str) -> bool { theirs != ours && ![theirs, ours].iter().all(|v| SAME_GAME.contains(v)) }
 #[test]
 fn the_list_joins_versions_that_fit() {
-    for (theirs, ours, other) in [("0.3.2", "0.3.2", false), ("0.3.1", "0.3.2", true), ("0.3.2", "0.3.1", true), ("", "0.3.2", true), ("0.5.0", "0.5.1", false), ("0.5.1", "0.5.2", false), ("0.5.0", "0.5.2", false), ("0.4.3", "0.5.2", true)] {
+    for (theirs, ours, other) in [("0.3.2", "0.3.2", false), ("0.3.1", "0.3.2", true), ("0.3.2", "0.3.1", true), ("", "0.3.2", true), ("0.5.0", "0.5.1", false), ("0.5.1", "0.5.2", false), ("0.5.0", "0.5.2", false), ("0.5.2", "0.5.3", false), ("0.5.0", "0.5.3", false), ("0.4.3", "0.5.3", true)] {
         assert_eq!(other_version(theirs, ours), other, "{theirs} {ours}");
     }
 }

@@ -2,7 +2,7 @@
 
 use crate::{PROFILES, Saved, entries, play::hash, push};
 use conquest_cpu::*;
-use conquest_runtime::{buttons, settings::settings};
+use conquest_runtime::{buttons, buttons::From, controller, settings::settings};
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
 use std::sync::{Mutex, OnceLock};
 
@@ -166,7 +166,7 @@ fn for_pad() -> bool { ON_PAD.load(Relaxed) != OTHER.load(Relaxed) }
 /// says nothing: it may have been bumped.
 pub unsafe fn last_used(player: u32) {
     let down = |map: u32, kind: u8| entries(player + map).any(|e| r8(e + 4) == kind && matches!(r8(e + 0xc), 2 | 3) && !(kind == 2 && r32(e + 8) >= 8));
-    if down(0x10, 3) { ON_PAD.store(true, Relaxed); } else if down(0x60, 1) || down(0x38, 2) { ON_PAD.store(false, Relaxed); }
+    if down(0x10, 3) { if !ON_PAD.swap(true, Relaxed) { controller::look(None); } } else if down(0x60, 1) || down(0x38, 2) { ON_PAD.store(false, Relaxed); }
 }
 
 /// For each place in the controller's table, from 1 on: the picture, and its name in letters.
@@ -175,6 +175,11 @@ const BUTTONS: [(&str, &str); 24] = [
     ("", "D-pad up"), ("", "D-pad down"), ("", "D-pad left"), ("", "D-pad right"), ("Y", "Y"), ("A", "A"), ("X", "X"), ("B", "B"),
     ("LS", "LS"), ("LS", "LS"), ("LS", "LS"), ("LS", "LS"), ("RS", "RS"), ("RS", "RS"), ("RS", "RS"), ("RS", "RS"),
     ("LT", "LT"), ("LB", "LB"), ("LSD", "LS"), ("RT", "RT"), ("RB", "RB"), ("RSD", "RS"), ("Start", "Start"), ("", "Back"),
+];
+/// The names of some on a PlayStation controller, by the picture or the name above.
+const SONY: [(&str, &str); 14] = [
+    ("Y", "Triangle"), ("A", "Cross"), ("X", "Square"), ("B", "Circle"), ("LS", "L"), ("RS", "R"), ("LT", "L2"), ("LB", "L1"),
+    ("LSD", "L3"), ("RT", "R2"), ("RB", "R1"), ("RSD", "R3"), ("Start", "Options"), ("Back", "Share"),
 ];
 /// The list of moves is being filled. Its lines are too low for pictures.
 static IN_LETTERS: AtomicBool = AtomicBool::new(false);
@@ -193,7 +198,7 @@ unsafe fn f_00730074(c: &mut Cpu) {
     o_00730074(c)
 }
 unsafe fn name_of(action: u32) -> Option<u32> {
-    static TEXTS: OnceLock<[[Vec<u16>; 2]; 24]> = OnceLock::new();
+    static TEXTS: OnceLock<[[Vec<u16>; 4]; 24]> = OnceLock::new();
     if !for_pad() { return None; }
     let manager = r32(0xcd_7fa8);
     let players = if manager == 0 { 0 } else { r32(manager + 0x5554) };
@@ -202,15 +207,17 @@ unsafe fn name_of(action: u32) -> Option<u32> {
     let button = entries(player + 0x10).find(|&e| r8(e + 4) == 3 && r32(e) == action).map(|e| r32(e + 8) as usize)?;
     if !(1..=24).contains(&button) { return None; }
     let texts = TEXTS.get_or_init(|| BUTTONS.map(|(picture, letters)| {
+        let sony = SONY.iter().find(|s| s.0 == if picture.is_empty() { letters } else { picture }).map_or(letters, |s| s.1);
         let shown = if picture.is_empty() { letters.into() } else {
             // These are twice as high.
             let down = if ["LSD", "RSD", "Start"].contains(&picture) { 22 } else { 6 };
             format!("<img src='{}.tga' vspace='-{down}'>", buttons::name(picture))
         };
-        [shown, letters.to_string()].map(|t| t.encode_utf16().chain([0]).collect())
+        let other = if picture.is_empty() { sony.to_string() } else { shown.clone() };
+        [shown, letters.to_string(), other, sony.to_string()].map(|t| t.encode_utf16().chain([0]).collect())
     }));
     let letters = IN_LETTERS.load(Relaxed) || !buttons::ready();
-    Some(texts[button - 1][letters as usize].as_ptr() as u32)
+    Some(texts[button - 1][letters as usize + 2 * controller::playstation() as usize].as_ptr() as u32)
 }
 /// One line of the list of moves.
 #[unsafe(no_mangle)]
@@ -227,7 +234,7 @@ unsafe fn f_007303c7(c: &mut Cpu) {
 unsafe fn f_0072fe1a(c: &mut Cpu) {
     static WALKING: OnceLock<[Vec<u16>; 2]> = OnceLock::new();
     let (text, what, with) = (r32(c.esp + 12), r32(c.esp + 16), r32(c.esp + 20));
-    if for_pad() && (r16(with) == b'<' as u16 || r16(with) == b'L' as u16 && r16(with + 2) == b'S' as u16) {
+    if for_pad() && (r16(with) == b'<' as u16 || r16(with) == b'L' as u16 && matches!(r16(with + 2), 0 | 0x53)) {
         let [one, four] = WALKING.get_or_init(|| ["(/KeyLJoyU/)", "(/KeyLJoyU/),(/KeyLJoyL/),(/KeyLJoyD/),(/KeyLJoyR/)"].map(|t| t.encode_utf16().chain([0]).collect()));
         let is = |at: u32, t: &[u16]| t.iter().enumerate().all(|(i, &v)| unsafe { r16(at + i as u32 * 2) } == v);
         // Only if they stand there: the caller repeats this until no placeholder is left.
@@ -294,8 +301,20 @@ unsafe fn f_00732c37(c: &mut Cpu) {
 
 /// The film that was read last is the HUD.
 static HUD: AtomicBool = AtomicBool::new(false);
-/// The film's pictures of buttons, and one that is left empty.
-static IMAGES: Mutex<(Vec<u32>, u32)> = Mutex::new((Vec::new(), 0));
+/// One of the film's pictures of buttons: which, where the game read it, and what is on its
+/// texture now. The pixels are kept: the game lets go of them once the card has them, and when
+/// Direct3D begins anew, after a change of the resolution, a grey square would stand there.
+struct Image { at: u32, button: usize, read: From, shown: From, texture: u32, pixels: u32 }
+/// Tells the game's pixels that there is one more who needs them, or one less.
+unsafe fn needs(c: &mut Cpu, pixels: u32, more: bool) {
+    let saved = Saved::of(c);
+    (c.ecx, c.edx) = (pixels, 0);
+    push(c, 0);
+    conquest_link::call_indirect(c, r32(r32(pixels + 8) + 4 * !more as u32));
+    saved.restore(c);
+}
+/// All of them, and one that is left empty.
+static IMAGES: Mutex<(Vec<Image>, u32)> = Mutex::new((Vec::new(), 0));
 
 /// Begins to read a film. The place of its path stands before [esp + 8].
 #[unsafe(no_mangle)]
@@ -304,8 +323,13 @@ unsafe fn f_00700ca8(c: &mut Cpu) {
         let name = r32(r32(c.esp + 8) - 4);
         let path: Vec<u8> = (0..if name == 0 { 0 } else { 260 }).map(|i| unsafe { r8(name + i) }).take_while(|&v| v != 0).collect();
         let file = path.rsplit(|&v| v == b'\\' || v == b'/').next().unwrap_or(&[]);
-        let hud = [&b"flashui.gfx"[..], b"flashui_mp.gfx"].iter().any(|n| file.eq_ignore_ascii_case(n)) && buttons::ready();
-        if hud { *IMAGES.lock().unwrap() = (Vec::new(), 0); *HINTS.lock().unwrap() = [const { None }; 4]; }
+        let new = [&b"flashui.gfx"[..], b"flashui_mp.gfx"].iter().any(|n| file.eq_ignore_ascii_case(n));
+        if new { *HINTS.lock().unwrap() = [const { None }; 4]; }
+        let hud = new && buttons::ready();
+        if hud {
+            let old = std::mem::take(&mut *IMAGES.lock().unwrap());
+            for i in old.0 { needs(c, i.pixels, false); }
+        }
         HUD.store(hud, Relaxed);
     }
     o_00700ca8(c)
@@ -314,22 +338,28 @@ unsafe fn f_00700ca8(c: &mut Cpu) {
 const NOTHING: u32 = 0xcd82_8103;
 /// What the texture of the picture that is being made was: 1 a button from a file, 2 left empty.
 static MADE: AtomicU32 = AtomicU32::new(0);
+/// And which button.
+static BUTTON: AtomicU32 = AtomicU32::new(0);
 /// Makes one picture of a film.
 #[unsafe(no_mangle)]
 unsafe fn f_00748a8a(c: &mut Cpu) {
     MADE.store(0, Relaxed);
+    buttons::last_read();
     o_00748a8a(c);
-    let mut images = IMAGES.lock().unwrap();
     // Another picture may have got the place of one that is gone.
-    images.0.retain(|&i| i != c.eax);
+    let gone: Vec<Image> = IMAGES.lock().unwrap().0.extract_if(.., |i| i.at == c.eax).collect();
+    for i in gone { needs(c, i.pixels, false); }
     match MADE.swap(0, Relaxed) { _ if c.eax == 0 => {} 1 => {
             // Its pixels go as soon as the card has them, and without them it has no size for a
             // text: then it would vanish from the texts once it was seen in a fixed place.
             let pixels = r32(c.eax + 0x18);
-            if pixels != 0 && r32(c.eax + 0x1c) == 0 { w32(c.eax + 0x1c, r32(pixels + 0x14)); w32(c.eax + 0x20, r32(pixels + 0x18)); }
-            images.0.push(c.eax)
+            if pixels == 0 { return; }
+            needs(c, pixels, true);
+            if r32(c.eax + 0x1c) == 0 { w32(c.eax + 0x1c, r32(pixels + 0x14)); w32(c.eax + 0x20, r32(pixels + 0x18)); }
+            let read = if buttons::last_read() { From::Menus } else { From::Mod };
+            IMAGES.lock().unwrap().0.push(Image { at: c.eax, button: BUTTON.load(Relaxed) as usize, read, shown: read, texture: 0, pixels })
         }
-        2 => images.1 = c.eax, _ => {} }
+        2 => IMAGES.lock().unwrap().1 = c.eax, _ => {} }
 }
 /// A texture of the level by its name's hash (at [esp + 4]). To the HUD (films ask from this one
 /// place) a button's picture that is empty counts as not there: then it is read from a file.
@@ -342,7 +372,8 @@ unsafe fn f_0087603a(c: &mut Cpu) {
     let was = (r32(name), c.esp, c.ebx, c.ebp, c.esi, c.edi);
     o_0087603a(c);
     if r32(c.eax + 0xc) != NOTHING { return; }
-    if !hashes.contains(&was.0) { MADE.store(2, Relaxed); return; }
+    let Some(button) = hashes.iter().position(|&h| h == was.0) else { MADE.store(2, Relaxed); return };
+    BUTTON.store(button as u32, Relaxed);
     // Once more, for a name that no texture has. It is the caller's own copy.
     (c.esp, c.ebx, c.ebp, c.esi, c.edi) = (was.1, was.2, was.3, was.4, was.5);
     w32(c.esp, 0x74_8afe);
@@ -358,7 +389,22 @@ unsafe fn f_008b2635(c: &mut Cpu) {
     if !ON_PAD.load(Relaxed) {
         let images = IMAGES.lock().unwrap();
         // The same for a picture from the level.
-        if images.1 != 0 && images.0.contains(&c.ecx) { c.ecx = images.1; drop(images); return f_00452db5(c); }
+        if images.1 != 0 && images.0.iter().any(|i| i.at == c.ecx) { c.ecx = images.1; drop(images); return f_00452db5(c); }
     }
-    o_008b2635(c)
+    let image = c.ecx;
+    let known = IMAGES.lock().unwrap().0.iter().find(|i| i.at == image).map(|i| i.pixels);
+    let Some(pixels) = known else { return o_008b2635(c) };
+    // It has neither a texture nor pixels to make one.
+    let lost = r32(image + 0x14) == 0;
+    if lost && r32(image + 0x18) == 0 { needs(c, pixels, true); w32(image + 0x18, pixels); }
+    o_008b2635(c);
+    let texture = if c.eax == 0 { 0 } else { r32(c.eax + 0x34) };
+    let mut images = IMAGES.lock().unwrap();
+    let Some(i) = images.0.iter_mut().find(|i| i.at == image).filter(|_| texture != 0) else { return };
+    if lost || i.texture != texture { (i.texture, i.shown) = (texture, i.read); }
+    // A mod's own picture stays, whatever the controller is.
+    let wanted = if i.read == From::Menus && controller::playstation() { From::Drawn } else { i.read };
+    if i.shown == wanted { return; }
+    i.shown = wanted;
+    buttons::draw(texture, i.button, wanted);
 }

@@ -11,7 +11,7 @@ pub unsafe fn method(object: P, index: usize, args: &[u32]) -> u32 {
     unsafe {
         let f = *(*(object as *const *const u32)).add(index);
         macro_rules! call { ($($n:literal)*) => { core::mem::transmute::<u32, unsafe extern "system" fn(P $(, call!(@ $n))*) -> u32>(f)(object $(, args[$n])*) }; (@ $n:literal) => { u32 }; }
-        match args.len() { 0 => call!(), 1 => call!(0), 2 => call!(0 1), 3 => call!(0 1 2), 4 => call!(0 1 2 3), 6 => call!(0 1 2 3 4 5), _ => unreachable!() }
+        match args.len() { 0 => call!(), 1 => call!(0), 2 => call!(0 1), 3 => call!(0 1 2), 4 => call!(0 1 2 3), 6 => call!(0 1 2 3 4 5), 8 => call!(0 1 2 3 4 5 6 7), _ => unreachable!() }
     }
 }
 

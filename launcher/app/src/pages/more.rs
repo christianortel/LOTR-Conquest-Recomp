@@ -126,6 +126,7 @@ fn controls(app: &mut App, ui: &mut Ui) {
     rule(ui);
     h2(ui, "Controller buttons");
     dim(ui, "The names are those of an Xbox controller. Other controllers work only if Windows treats them as one.");
+    choice(app, ui, In::Port, "button_pictures", "Button pictures in the game", "If the game shows those of another controller, choose yours.", &[("auto", "As your controller"), ("xbox", "Xbox"), ("playstation", "PlayStation")]);
     let value = app.settings.port.get("controller").to_string();
     let now = pads(&value);
     let mut new = None;

@@ -68,7 +68,8 @@ The game of 2009 asks for more files than it came with. A mod can bring them:
 - **Pictures of controller buttons:** `Flash/UI_button_A.dds`, and the same for `B`, `X`, `Y`, `LB`, `RB`, `LT`,
   `RT`, `LS`, `RS`, `LSD`, `RSD` (a stick pressed down) and `Start`. They appear in hints, on the screens of a
   battle and in the pause menu while you play with a controller. Without a mod you see the Xbox pictures that
-  are in your own copy of the game. To show another controller's buttons, bring pictures of the same size:
+  are in your own copy of the game, or with a PlayStation controller those that the port draws itself. A mod's
+  pictures are shown for every controller. They are DXT5 without mipmaps, of the same size as the game's:
   32 x 32 for `A`, `B`, `X`, `Y`, `LS` and `RS`, 64 x 32 for `LB`, `RB`, `LT` and `RT`, 64 x 64 for the rest.
   We tried it with one picture, `A`.
 - **The same for message boxes:** `Flash/UI_button_A.tga.dds`, `UI_button_B.tga.dds` and `UI_button_X.tga.dds`.

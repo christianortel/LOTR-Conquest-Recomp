@@ -33,7 +33,7 @@ the "DirectX End-User Runtimes (June 2010)"); without it a message says so.
 | Distant objects | fade out | at twice the distance; if a scene is too full for that, at the original's until the next level |
 | "Play as hero?" | only the left and right arrow keys answer | A (yes) and D (no) too while you are dead, and at any time the key of the class and map screen (yes) |
 | Controller buttons | cannot be changed | `controller =` in `conquest.ini` |
-| Button pictures | none: hints name only keys and mouse buttons | while you play with a controller, hints and battle screens show its buttons, with the Xbox pictures from your own copy; with keyboard and mouse as in 2009 |
+| Button pictures | none: hints name only keys and mouse buttons | while you play with a controller, hints and battle screens show its buttons, with the Xbox pictures from your own copy, or PlayStation ones drawn by the port; with keyboard and mouse as in 2009 |
 | Mods | files in the game's folder have to be replaced | folders in `mods`, switched on in the launcher ([Mods](MODS.md)) |
 | Graphics driver restarts | freezes or crashes | waits up to 10 seconds for it, then stops with a message |
 | Starting again right after closing | "Another copy of the game is already running" for some seconds at times | starts; the message comes only while a copy's window is open |

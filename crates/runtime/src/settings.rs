@@ -34,6 +34,8 @@ pub struct Settings {
     /// Other controller buttons: name of the action, number of the button (0 if
     /// there is none of that name).
     pub controller: Vec<(String, u32)>,
+    /// Pictures of the controller's buttons: 0 those of the one that is used, 1 Xbox, 2 PlayStation.
+    pub button_pictures: u32,
     /// The mods that are on, as conquest-overlay reads them.
     pub mods: String,
 }
@@ -104,6 +106,10 @@ language = English
 ; Buttons: A B X Y LB RB LT RT LS RS Start Back Up Down Left Right.
 controller =
 
+; Pictures of the controller's buttons: auto (those of the controller you use), xbox or
+; playstation.
+button_pictures = auto
+
 ; Mods that are on: names of folders in the folder mods, with | between them. If two
 ; bring the same file, the last one counts. The launcher has switches for them.
 mods =
@@ -142,6 +148,7 @@ fn parse(text: &str) -> Settings {
             let n = BUTTONS.iter().position(|b| !b.is_empty() && b.eq_ignore_ascii_case(button.trim()));
             Some((action.trim().to_string(), n.map_or(0, |n| n as u32 + 1)))
         }).collect(),
+        button_pictures: match get("button_pictures").unwrap_or("").to_ascii_lowercase().as_str() { "xbox" => 1, "playstation" => 2, _ => 0 },
         mods: get("mods").unwrap_or("").to_string(),
     }
 }
@@ -155,7 +162,7 @@ fn missing(file: &[u8]) -> Option<String> {
     };
     if file.contains(&0) { return None; }
     let end = if file.ends_with(b"\n") || file.is_empty() { "" } else { "\n" };
-    let about: String = ["picture", "antialiasing", "shadows", "mods"].iter().filter(|key| !file.split(|&b| b == b'\n').any(|l| named(l, key)))
+    let about: String = ["picture", "antialiasing", "shadows", "button_pictures", "mods"].iter().filter(|key| !file.split(|&b| b == b'\n').any(|l| named(l, key)))
         .filter_map(|key| DEFAULT.split("\n\n").find(|p| p.contains(&format!("\n{key} =")))).map(|p| format!("\n{}\n", p.trim_end())).collect();
     if about.is_empty() { return None; }
     let lines = end.to_string() + &about;
@@ -190,13 +197,13 @@ mod tests {
     fn a_file_of_an_older_version() {
         // As 0.3.0 left it: all lines but these.
         let about = super::DEFAULT.split("\n\n").find(|p| p.contains("\npicture")).unwrap();
-        let old = ["picture", "antialiasing", "shadows", "mods"].iter().fold(super::DEFAULT.to_string(), |t, k| { let p = super::DEFAULT.split("\n\n").find(|p| p.contains(&format!("\n{k} ="))).unwrap(); t.replace(&format!("{p}\n\n"), "").replace(&format!("\n\n{p}"), "\n") }).replace("sound = yes", "sound = no").replace('\n', "\r\n");
-        assert!(["picture =", "antialiasing =", "shadows =", "mods ="].iter().all(|k| !old.contains(k)));
+        let old = ["picture", "antialiasing", "shadows", "button_pictures", "mods"].iter().fold(super::DEFAULT.to_string(), |t, k| { let p = super::DEFAULT.split("\n\n").find(|p| p.contains(&format!("\n{k} ="))).unwrap(); t.replace(&format!("{p}\n\n"), "").replace(&format!("\n\n{p}"), "\n") }).replace("sound = yes", "sound = no").replace('\n', "\r\n");
+        assert!(["picture =", "antialiasing =", "shadows =", "button_pictures =", "mods ="].iter().all(|k| !old.contains(k)));
         let new = old.clone() + &missing(old.as_bytes()).unwrap();
         assert!(new.contains(&about.replace('\n', "\r\n")) && !new.replace("\r\n", "").contains(['\r', '\n']));
         assert!(parse(&new).picture.is_infinite() && !parse(&new).sound);
         // Once only, and never where the player has a line of his own.
-        for has in [&new[..], super::DEFAULT, "picture = 16:9\nantialiasing = fast\nshadows = 4096\nmods = a", "a = 1\r\n  Picture=21:9\r\n; Antialiasing = x\r\nShadows=1\r\n;mods ="] { assert_eq!(missing(has.as_bytes()), None, "{has}"); }
+        for has in [&new[..], super::DEFAULT, "picture = 16:9\nantialiasing = fast\nshadows = 4096\nbutton_pictures = xbox\nmods = a", "a = 1\r\n  Picture=21:9\r\n; Antialiasing = x\r\nShadows=1\r\nBUTTON_PICTURES=auto\r\n;mods ="] { assert_eq!(missing(has.as_bytes()), None, "{has}"); }
         assert!(missing(b"; picture = 21:9\nshadows = 1\n").is_some_and(|t| t.contains("antialiasing = off") && !t.contains("picture =") && !t.contains("shadows =")));
         assert_eq!(missing(b"s\0o\0u\0n\0d\0"), None);
         // The end of the last line may be missing, and some editors write other ends.
@@ -222,5 +229,6 @@ mod tests {
         assert_eq!(s.game_folder.unwrap().to_str(), Some("C:\\a b"));
         assert_eq!(parse("controller = Jump:X, block : lt, Throw:Q, nonsense").controller, [("Jump".to_string(), 7), ("block".to_string(), 17), ("Throw".to_string(), 0)]);
         assert!(parse(super::DEFAULT).controller.is_empty());
+        assert_eq!([super::DEFAULT, "button_pictures = Xbox", "button_pictures = playstation", "button_pictures = x"].map(|t| parse(t).button_pictures), [0, 1, 2, 0]);
     }
 }
